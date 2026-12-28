@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员旅程 2.0 · 原型入口（6 页）</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--or:#FD9026;--ord:#B45309;--line:#EBEBEB;--tx:#1F2937;--tx2:#6B7280;--tx3:#9CA3AF;--bg:#F5F8FA}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);font-size:14px;line-height:1.65;padding:36px 24px 64px}
+.wrap{max-width:1160px;margin:0 auto}
+.hd{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;font-weight:600}
+.tag{font-size:12px;color:var(--or);background:#FFF6EF;border:1px solid #FBD6B6;border-radius:4px;padding:2px 8px;margin-bottom:3px}
+.tag.gray{color:#6B7280;background:#F5F6F8;border-color:#E5E7EB}
+.desc{color:var(--tx2);margin-top:12px;max-width:860px}
+.desc b{color:var(--ord);font-weight:600}
+h2{font-size:15px;font-weight:600;margin:32px 0 12px;display:flex;align-items:center;gap:9px}
+h2 .n{font-size:12px;color:var(--tx3);font-weight:400}
+h2::before{content:"";width:3px;height:14px;background:var(--or);border-radius:2px;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+a.card{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:15px 17px;text-decoration:none;color:inherit;transition:.16s}
+a.card:hover{border-color:var(--or);box-shadow:0 4px 14px rgba(253,144,38,.12);transform:translateY(-1px)}
+a.card .t{font-size:14.5px;font-weight:600}
+a.card .d{font-size:12.5px;color:var(--tx2);margin-top:5px}
+a.card .f{margin-top:8px;font-size:11.5px;color:#C3C7CE;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.note{margin-top:16px;background:#FFFBF6;border:1px solid #F7E3CB;border-radius:8px;padding:12px 15px;font-size:12.5px;color:#7C5A38}
+.note b{color:var(--ord)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <h1>会员旅程 2.0</h1>
+    <span class="tag">apps/member-lifecycle-v2</span>
+    <span class="tag gray">6 个原版原型页（零改动）</span>
+  </div>
+  <p class="desc">本入口仅收录 <b>会员旅程 2.0</b> 所属页面（会员旅程 4 页 + 会员标签 + 销售线索）。各原版原型 HTML 均保持原样未修改；旅程内展示的「关联营销画布 / 运行中活动」等跨模块交互逻辑完整保留。独立拆分后的规范文档位于同项目 <b>docs/</b> 目录。</p>
+  <div class="note"><b>提示：</b>每个页面右下角均有【产品说明】抽屉可查阅本页规则与 2.0 改动；混装原始总文档包归档于总控仓库 <code>docs/reference/xiaoyou-ros-2.0/</code>。</div>
+
+  <h2>会员旅程核心页 <span class="n">4 页</span></h2>
+  <div class="grid">
+    <a class="card" href="member-lifecycle-ops.html"><div class="t">会员旅程主页（生命周期运营）</div><div class="d">阶段流转、KPI 概览、阶段配置规则表、新建/排序/暂停/删除阶段与变更记录</div><div class="f">member-lifecycle-ops.html</div></a>
+    <a class="card" href="member-lifecycle-stage-rules.html"><div class="t">阶段规则配置</div><div class="d">阶段名称、类型、颜色、5 类进入条件字段池、RFM 递增与判定周期校验</div><div class="f">member-lifecycle-stage-rules.html</div></a>
+    <a class="card" href="member-lifecycle-dashboard.html"><div class="t">全景看板</div><div class="d">8 大统计板块、拖拽排序/显隐配置、放大展示与多口径漏斗/热力图</div><div class="f">member-lifecycle-dashboard.html</div></a>
+    <a class="card" href="member-lifecycle-embedded.html"><div class="t">会员列表（嵌入视图）</div><div class="d">会员旅程列/预警列配置、预警筛选与会员旅程详情抽屉（含参与中画布）</div><div class="f">member-lifecycle-embedded.html</div></a>
+  </div>
+
+  <h2>关联会员资产页 <span class="n">2 页</span></h2>
+  <div class="grid">
+    <a class="card" href="member-tag.html"><div class="t">会员标签</div><div class="d">标签体系与会员打标管理</div><div class="f">member-tag.html</div></a>
+    <a class="card" href="sales-lead.html"><div class="t">销售线索</div><div class="d">线索池、分配、跟进记录与潜客线索行为定义来源</div><div class="f">sales-lead.html</div></a>
+  </div>
+</div>
+</body>
+</html>

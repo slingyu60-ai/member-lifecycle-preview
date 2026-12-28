@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员标签 - 晓柚ROS</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
+    background: #FAFAFA;
+    color: #1F2937;
+    font-size: 14px;
+  }
+
+  /* ===== Layout ===== */
+  /* 布局与营销模块一致：全宽自适应（原来是 1440px 居中） */
+  .app { display: flex; width: 100%; min-height: calc(100vh - 44px); }
+
+  /* ===== 左侧菜单（两列分组，与营销模块一致） ===== */
+  /* 左侧菜单：按参考图比例复刻（左内边距 23 / 两列 90+auto / 行高 38 / 标题浅灰 / 条目深灰 / 分隔线右通栏） */
+  .sidenav {
+    width: 220px; background: #FFFFFF; border-right: 1px solid #E5E7EB;
+    flex-shrink: 0; padding: 12px 0 26px 23px; overflow-y: auto;
+  }
+  .nav-group { padding-bottom: 9px; margin-bottom: 10px; border-bottom: 1px solid #EFF1F4; }
+  .nav-group:last-child { border-bottom: none; }
+  .nav-group-title {
+    display: flex; align-items: center; gap: 8px; padding: 20px 0 15px;
+    font-size: 14px; color: #9A9FA6; font-weight: 400; letter-spacing: .2px;
+  }
+  .nav-group-title .gi { width: 17px; height: 17px; color: #C6CCD4; display: inline-flex; align-items: center; }
+  .nav-grid { display: grid; grid-template-columns: 90px auto; }
+  .nav-item {
+    display: inline-flex; align-items: center; gap: 5px; padding: 11px 0;
+    color: #333333; font-size: 14px; cursor: pointer; line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .nav-item:hover { color: #FD9026; }
+  .nav-item.active { color: #FD9026; font-weight: 600; }
+  .nav-note { font-size: 11px; color: #B0B7C1; padding: 2px 16px 0; line-height: 1.5; }
+
+  /* ===== Main Content ===== */
+  .main { flex: 1; display: flex; flex-direction: column; }
+  .topbar {
+    height: 64px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E5E7EB;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    flex-shrink: 0;
+  }
+  .topbar-title { font-size: 20px; font-weight: 600; color: #1F2937; }
+  .topbar-sub { font-size: 12px; color: #9CA3AF; margin-left: 8px; font-weight: 400; }
+  .topbar-actions { display: flex; gap: 10px; }
+  .btn {
+    height: 36px; padding: 0 16px;
+    border-radius: 6px; font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer; border: none; transition: all .15s;
+  }
+  .btn-secondary { background: #FFFFFF; border: 1px solid #E5E7EB; color: #6B7280; }
+  .btn-secondary:hover { border-color: #FD9026; color: #FD9026; }
+  .btn-primary { background: #FD9026; color: #FFFFFF; }
+  .btn-primary:hover { background: #D97706; }
+
+  .content { flex: 1; padding: 20px 24px; overflow-y: auto; }
+
+  /* ===== 全局顶栏（与其它晓柚ROS 页面一致） ===== */
+  .globalbar { height: 44px; background: #2B2F36; display: flex; align-items: center;
+    padding: 0 16px 0 14px; gap: 6px; position: sticky; top: 0; z-index: 60; }
+  .gb-brand { display: flex; align-items: center; gap: 7px; color: #fff; font-size: 15px;
+    font-weight: 600; letter-spacing: .2px; padding-right: 14px; }
+  .gb-dot { width: 16px; height: 16px; border-radius: 50%;
+    background: conic-gradient(from 210deg,#FD9026,#FFD08A 45%,#FD9026);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.16); }
+  .gb-nav { display: flex; align-items: center; gap: 2px; flex: 1; height: 100%; overflow: hidden; }
+  .gb-nav a { color: #CFD3DA; font-size: 13px; height: 44px;
+    display: inline-flex; align-items: center; padding: 0 13px; text-decoration: none;
+    transition: .15s; position: relative; }
+  .gb-nav a:hover { color: #fff; }
+  .gb-nav a.active { color: #fff; font-weight: 600; }
+  /* 选中态与「营销画布」一致：橙色下划线，不再用整块浅底 */
+  .gb-nav a.active::after { content: ""; position: absolute; left: 13px; right: 13px; bottom: 0;
+    height: 2px; background: #FD9026; border-radius: 2px; }
+  .gb-right { display: flex; align-items: center; gap: 16px; flex: none; }
+  .gb-assist { display: flex; align-items: center; gap: 6px; color: #E7E9ED; font-size: 13px; }
+  .gb-assist .ico { width: 20px; height: 20px; border-radius: 50%; background: #FD9026;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .gb-user { display: flex; align-items: center; gap: 8px; }
+  .gb-uname { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .gb-uname b { color: #fff; font-weight: 500; }
+  .gb-uname span { color: #9AA3AF; font-size: 12px; }
+  .gb-avatar { width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(180deg,#FFB067,#F0781A);
+    display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+
+
+  /* ===== 会员标签 ===== */
+  .tg-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .tg-title { font-size: 17px; font-weight: 700; color: #1F2937; }
+  .ph-ic { width: 15px; height: 15px; border-radius: 50%; background: #E9ECF1; color: #98A1AE; font-size: 10px;
+    font-weight: 700; display: inline-flex; align-items: center; justify-content: center; cursor: help; }
+
+  .tg-layout { display: flex; gap: 14px; align-items: flex-start; }
+  .tg-side { width: 268px; flex: none; background: #fff; border: 1px solid #E9ECF1; border-radius: 10px; overflow: hidden; }
+  .tg-side-head { display: flex; align-items: center; gap: 8px; padding: 14px 14px 10px; }
+  .tg-side-head .t { font-size: 14px; font-weight: 700; color: #1F2937; }
+  .tg-side-head .sp { flex: 1; }
+  .tg-side-head .ic { color: #B4BBC6; line-height: 0; cursor: pointer; }
+  .tg-side-head .ic:hover { color: #FD9026; }
+  .tg-add { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: #FD9026; font-weight: 600; cursor: pointer; }
+  .tg-tabs { display: flex; padding: 0 14px 10px; }
+  .tg-tab { flex: 1; text-align: center; height: 32px; line-height: 32px; font-size: 12.5px; color: #6B7280;
+    background: #F4F5F7; border: 1px solid #E9ECF1; cursor: pointer; }
+  .tg-tab + .tg-tab { border-left: none; }
+  .tg-tab:first-child { border-radius: 6px 0 0 6px; }
+  .tg-tab:last-child { border-radius: 0 6px 6px 0; }
+  .tg-tab.on { background: #FD9026; border-color: #FD9026; color: #fff; font-weight: 600; }
+  .tg-list { max-height: 620px; overflow-y: auto; padding: 4px 0 10px; }
+  .tg-group { display: flex; align-items: center; gap: 8px; padding: 9px 16px; font-size: 13px; color: #4A525E; cursor: pointer; }
+  .tg-group:hover { background: #FAFBFC; }
+  .tg-group.on { background: #FFF7ED; color: #D97706; font-weight: 600; }
+  .tg-group .car { width: 8px; font-size: 9px; color: #C4CAD2; flex: none; }
+  .tg-tag { display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 34px; font-size: 13px; color: #4A525E; cursor: pointer; }
+  .tg-tag:hover { background: #FAFBFC; }
+  .tg-tag.on { background: #FFF7ED; color: #D97706; font-weight: 600; }
+  .tg-badge { flex: none; font-size: 11px; color: #fff; background: #F59E0B; border-radius: 4px; padding: 1px 6px; }
+
+  .tg-main { flex: 1; min-width: 0; background: #fff; border: 1px solid #E9ECF1; border-radius: 10px; padding: 14px 16px 6px; }
+  .tg-main-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .tg-main-head .cur { font-size: 13.5px; color: #4B5563; }
+  .tg-main-head .cur b { color: #FD9026; }
+  .tg-main-head .sp { flex: 1; }
+  .btn-warn { background: #FFF9F4; border: 1px solid #FBD8AE; color: #D97706; }
+  .btn-warn:hover { background: #FFEFE0; border-color: #F97316; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 6px;
+    font-size: 12.5px; cursor: pointer; border: 1px solid transparent; transition: .15s; font-family: inherit; background: #fff; }
+
+  .tg-tablewrap { overflow-x: auto; }
+  .tg-table { width: 100%; min-width: 1010px; border-collapse: collapse; font-size: 12.5px; }
+  .tg-table th { background: #FBFCFD; color: #4B5563; font-weight: 600; text-align: left; padding: 11px 10px;
+    border-bottom: 1px solid #E9ECF1; white-space: nowrap; }
+  .tg-table td { padding: 12px 10px; border-bottom: 1px solid #F1F3F6; color: #1F2937; vertical-align: middle; }
+  .tg-table td.wrap { white-space: normal; line-height: 1.6; }
+  .tg-table .cnt { display: inline-flex; align-items: center; gap: 6px; }
+  .tg-table .cnt .rf { color: #F97316; line-height: 0; cursor: pointer; }
+  .tg-st { display: inline-flex; align-items: center; gap: 6px; }
+  .tg-st .dot { width: 7px; height: 7px; border-radius: 50%; background: #10B981; }
+  .tg-st.wait .dot { background: #F59E0B; }
+  .tg-st.wait { color: #B45309; }
+  .tg-sw { width: 38px; height: 20px; border-radius: 10px; background: #E5E7EB; position: relative; cursor: pointer;
+    display: inline-block; transition: background .2s; }
+  .tg-sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; transition: left .2s; }
+  .tg-sw.on { background: #FD9026; }
+  .tg-sw.on::after { left: 20px; }
+  .tg-ops { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+  .tg-ops a { color: #2F7FBF; cursor: pointer; }
+  .tg-ops a:hover { text-decoration: underline; }
+  .tg-ops .d { color: #E4E7EC; margin: 0 3px; }
+  .tg-ops .more { position: relative; }
+  .tg-ops .more-pop { position: absolute; right: 0; top: 20px; background: #fff; border: 1px solid #E9ECF1;
+    border-radius: 8px; box-shadow: 0 8px 22px rgba(16,24,40,.12); padding: 4px; display: none; z-index: 20; min-width: 104px; }
+  .tg-ops .more-pop.show { display: block; }
+  .tg-ops .more-pop span { display: block; padding: 6px 10px; border-radius: 6px; white-space: nowrap; font-size: 12.5px; color: #4B5563; }
+  .tg-ops .more-pop span:hover { background: #F7F8FA; }
+  .tg-page { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 4px;
+    font-size: 12.5px; color: #6B7280; flex-wrap: wrap; }
+  .tg-page .pg { min-width: 28px; height: 28px; padding: 0 6px; border-radius: 6px; background: #F4F5F7; color: #4B5563;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .tg-page .pg.on { background: #FD9026; color: #fff; font-weight: 700; }
+  .tg-page .pg.dis { background: #FAFBFC; color: #D1D5DB; cursor: not-allowed; }
+  .tg-page select, .tg-page input { height: 28px; border: 1px solid #E5E7EB; border-radius: 6px; font-size: 12.5px;
+    color: #6B7280; font-family: inherit; padding: 0 6px; outline: none; background: #fff; }
+  .tg-page input { width: 46px; text-align: center; }
+/* 内容区横向留出滚动：标签表格 min-width 1010px + 左侧标签组面板，页面最小需要约 1594px；
+   窄屏时让表格在内容区内横滚，避免整页被撑宽出现横向滚动。 */
+.main{min-width:0;}   /* flex 子项默认为 min-content 宽度，会被内部 min-width 的表格撑宽 → 允许收缩 */
+.content{overflow-x:auto;}
+/* ===== 会员旅程 · 按钮格式统一（基准：阶段规则配置页）===== */
+/* 本页有两处 .btn 定义（后一处 32px/12.5px 生效），这里统一到标准几何 */
+.btn, .btn-secondary, .btn-primary, .btn-warn{height:35px;padding:7px 16px;border-radius:6px;font-size:13px;font-weight:400;line-height:normal;box-shadow:none;}
+.btn-secondary{background:#fff;border:1px solid #D1D5DB;color:#4B5563;}
+.btn-secondary:hover{border-color:#F97316;color:#D97706;}
+.btn-primary{background:#FD9026;border:1px solid transparent;color:#fff;}
+.btn-primary:hover{background:#D97706;}
+.btn-warn{background:#FFF9F4;border:1px solid #FBD8AE;color:#D97706;}
+.btn-warn:hover{background:#FFEFE0;border-color:#F97316;}
+</style>
+
+</head>
+<body>
+<header class="globalbar">
+  <div class="gb-brand"><span class="gb-dot"></span>晓柚ROS</div>
+  <nav class="gb-nav">
+    <a href="javascript:;">首页</a>
+        <a href="marketing-canvas-list.html">营销</a>
+    <a href="goods-edit.html">商城</a>
+        <a href="order-detail.html">订单</a>
+    <a href="member-lifecycle-ops.html" class="active">会员</a>
+    <a href="sales-lead.html">导购</a>
+        <a href="javascript:;">数据</a>
+    <a href="javascript:;">分账</a>
+    <a href="javascript:;">财务</a>
+    <a href="javascript:;">设置</a>
+  </nav>
+  <div class="gb-right">
+    <div class="gb-assist">
+      <span class="ico">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M9.3 9.2a2.9 2.9 0 0 1 5.6.9c0 1.9-2.8 2.3-2.8 4.1"/><circle cx="12" cy="17.9" r="1.15" fill="#fff" stroke="none"/></svg>
+      </span>
+      帮助中心
+    </div>
+    <div class="gb-user">
+      <span class="gb-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20"/></svg>
+      </span>
+      <span class="gb-uname"><b>超级管理员</b><span>，捷橙信息</span><span style="font-size:9px">▾</span></span>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+<aside class="sidenav">
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.4"/><path d="M5.2 20c1.3-3.4 3.8-5 6.8-5s5.5 1.6 6.8 5"/></svg></span>会员管理</div>
+    <div class="nav-grid">
+      <div class="nav-item" onclick="location.href='member-lifecycle-embedded.html'" style="cursor:pointer">会员列表</div>
+      <div class="nav-item active">会员标签</div>
+      <div class="nav-item">会员信息变更</div>
+      <div class="nav-item" onclick="location.href='member-lifecycle-ops.html'" style="cursor:pointer">会员旅程</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><path d="M4.5 13.5h1.8a1.4 1.4 0 0 1 1.4 1.4v2.4a1.4 1.4 0 0 1-1.4 1.4H5.6a1.1 1.1 0 0 1-1.1-1.1v-4.1z"/><path d="M19.5 13.5h-1.8a1.4 1.4 0 0 0-1.4 1.4v2.4a1.4 1.4 0 0 0 1.4 1.4h.7a1.1 1.1 0 0 0 1.1-1.1v-4.1z"/></svg></span>客服管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">会员消息处理</div>
+      <div class="nav-item">智能回复</div>
+      <div class="nav-item">消息监控中心</div>
+      <div class="nav-item">总部客服</div>
+      <div class="nav-item">常用语设置</div>
+      <div class="nav-item">表情包管理</div>
+      <div class="nav-item">基础设置</div>
+      <div class="nav-item">投诉与建议</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l7.6 6.4-7.6 11.2L4.4 9.6 12 3.2z"/><path d="M4.4 9.6h15.2M12 3.2l-3 6.4 3 11.2 3-11.2-3-6.4z"/></svg></span>权益管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">会员等级</div>
+      <div class="nav-item">升降级设置</div>
+      <div class="nav-item">开卡设置</div>
+      <div class="nav-item">会员特权</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="18" height="13" rx="2.4"/><path d="M3 10.5h18M16.5 15h2"/></svg></span>资产管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">积分管理</div>
+      <div class="nav-item">线上储值管理</div>
+      <div class="nav-item">线下储值管理</div>
+      <div class="nav-item">返利管理</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5l-8.4 8.4a2 2 0 0 1-2.8 0l-2.2-2.2a2 2 0 0 1 0-2.8l8.4-8.4z"/><path d="M14.7 6.3l3-3 3 3-3 3"/></svg></span>辅助工具</div>
+    <div class="nav-grid">
+      <div class="nav-item">智能营销</div>
+      <div class="nav-item">访客清单</div>
+      <div class="nav-item">二维码</div>
+      <div class="nav-item" onclick="location.href='sales-lead.html'" style="cursor:pointer">销售线索</div>
+    </div>
+  </div>
+</aside>
+
+  <div class="main">
+
+    <div class="content">
+      <div class="tg-head">
+        <span class="tg-title">会员标签</span>
+        <span class="ph-ic" title="会员标签用于沉淀会员画像，可在营销画布与会员旅程中作为进入条件引用">?</span>
+      </div>
+
+      <div class="tg-layout">
+        <!-- 左侧：标签组 -->
+        <aside class="tg-side">
+          <div class="tg-side-head">
+            <span class="t">标签组</span>
+            <span class="ic" title="搜索标签组">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            </span>
+            <span class="sp"></span>
+            <span class="tg-add" onclick="toast('新建标签组')">+ 添加</span>
+            <span class="ic" title="标签组管理">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </span>
+          </div>
+          <div class="tg-tabs" id="tgTabs"></div>
+          <div class="tg-list" id="tgTree"></div>
+        </aside>
+
+        <!-- 右侧：标签明细 -->
+        <section class="tg-main">
+          <div class="tg-main-head">
+            <span class="cur">当前标签组：<b id="tgCurGroup">新老会员</b></span>
+            <span class="sp"></span>
+            <span class="ph-ic" title="同步后标签可在企业微信侧使用">?</span>
+            <button class="btn btn-warn" onclick="toast('正在同步到企业微信…')">同步到企业微信</button>
+            <button class="btn btn-warn" onclick="toast('新建标签')">新增标签</button>
+          </div>
+          <div class="tg-tablewrap"><table class="tg-table">
+            <thead>
+              <tr>
+                <th style="width:54px;">编号</th>
+                <th style="width:132px;">标签名称</th>
+                <th style="min-width:150px;">备注</th>
+                <th style="width:90px;">会员数量</th>
+                <th style="width:92px;">计算状态</th>
+                <th style="width:130px;">最后更新时间</th>
+                <th style="width:104px;">店务端可见
+                  <span class="ph-ic" title="开启后门店端可查看该标签">?</span></th>
+                <th style="width:254px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tgBody"></tbody>
+          </table></div>
+          <div class="tg-page" id="tgPage"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+  /* ===================== 会员标签数据（演示） ===================== */
+  const TG_TABS = ['自动', '手动', '组合', '购买偏好'];
+  let tgTab = '自动';
+  const TG_GROUPS = [
+    { n:'heihei', tags:[], open:false,
+      rows:[{ name:'黑黑体验客', memo:'体验客，注册后 7 天内未产生消费', cnt:12, state:'完成', time:'2026-09-19 00:10:06' }] },
+    { n:'测试组', tags:[{n:'累计购买件数',b:1},{n:'累计购买次数',b:1},{n:'销售回访',b:1},{n:'员工会员',b:1}], open:true,
+      rows:[{ name:'累计购买件数 ≥ 3', memo:'累计购买件数 ≥ 3 的会员', cnt:328, state:'完成', time:'2026-09-19 00:10:06' },
+            { name:'销售回访', memo:'近 30 天已由导购完成销售回访', cnt:96, state:'完成', time:'2026-09-18 22:40:12' }] },
+    { n:'姜承禄', tags:[], open:false,
+      rows:[{ name:'姜承禄专属客户', memo:'归属导购为姜承禄的会员', cnt:41, state:'完成', time:'2026-09-19 00:10:06' }] },
+    { n:'新老会员', tags:[{n:'会员积分'},{n:'注册会员'},{n:'新增'},{n:'生日会员'},{n:'企微'},{n:'会员等级1'}], open:true,
+      rows:[{ name:'我是新老会员', memo:'我是新老会员，规则是累计购买件数 ≥ 3 且最近一次消费在 90 天内', cnt:100, state:'完成', time:'2026-09-19 00:10:06' }] },
+    { n:'会员相关', tags:[{n:'高价值会员'},{n:'沉睡会员'}], open:false,
+      rows:[{ name:'高价值会员', memo:'年消费 ≥ ¥10,000 或 VIP 等级 ≥ 3 级', cnt:8, state:'完成', time:'2026-09-19 00:10:06' }] },
+    { n:'商城装修', tags:[], open:false,
+      rows:[{ name:'装修活动参与', memo:'参与商城装修活动并提交作品的会员', cnt:3, state:'计算中', time:'2026-09-19 00:10:06' }] }
+  ];
+  let tgCur = '新老会员', tgCurTag = '';
+
+  function groupOf(n){ return TG_GROUPS.filter(g => g.n === n)[0]; }
+
+  function renderTabs(){
+    document.getElementById('tgTabs').innerHTML = TG_TABS
+      .map(t => `<div class="tg-tab ${t === tgTab ? 'on' : ''}" data-t="${t}">${t}</div>`).join('');
+    document.querySelectorAll('#tgTabs .tg-tab').forEach(el => el.addEventListener('click', () => {
+      tgTab = el.dataset.t; renderTabs();
+      toast('已切换到「' + tgTab + '」标签');
+    }));
+  }
+  function renderTree(){
+    document.getElementById('tgTree').innerHTML = TG_GROUPS.map(g => {
+      const head = `<div class="tg-group ${g.n === tgCur ? 'on' : ''}" data-g="${g.n}">
+        <span class="car">${g.tags.length ? (g.open ? '▾' : '▸') : ''}</span><span>${g.n}</span></div>`;
+      const tags = (g.open && g.tags.length)
+        ? g.tags.map(t => `<div class="tg-tag ${(g.n === tgCur && tgCurTag === t.n) ? 'on' : ''}" data-g="${g.n}" data-t="${t.n}">
+            ${t.b ? '<span class="tg-badge">内置</span>' : ''}<span>${t.n}</span></div>`).join('')
+        : '';
+      return head + tags;
+    }).join('');
+    document.querySelectorAll('#tgTree .tg-group').forEach(el => el.addEventListener('click', () => {
+      const g = groupOf(el.dataset.g);
+      tgCur = g.n; tgCurTag = '';
+      if(g.tags.length) g.open = !g.open;
+      renderTree(); renderTable();
+    }));
+    document.querySelectorAll('#tgTree .tg-tag').forEach(el => el.addEventListener('click', () => {
+      tgCur = el.dataset.g; tgCurTag = el.dataset.t;
+      renderTree(); renderTable();
+    }));
+  }
+  function renderTable(){
+    const g = groupOf(tgCur);
+    document.getElementById('tgCurGroup').textContent = tgCur + (tgCurTag ? ' / ' + tgCurTag : '');
+    const rows = g.rows;
+    document.getElementById('tgBody').innerHTML = rows.map((r, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td class="wrap">${r.name}</td>
+        <td class="wrap">${r.memo}</td>
+        <td><span class="cnt">${r.cnt}
+          <span class="rf" title="重新计算" onclick="toast('正在重新计算「${r.name}」…')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 4.6v4.2h-4.2"/></svg>
+          </span></span></td>
+        <td><span class="tg-st ${r.state === '完成' ? '' : 'wait'}"><span class="dot"></span>计算${r.state}</span></td>
+        <td class="wrap">${r.time}</td>
+        <td><span class="tg-sw on" onclick="toggleVisible(this); event.stopPropagation();"></span></td>
+        <td>
+          <div class="tg-ops">
+            <a onclick="toast('编辑标签「${r.name}」')">编辑</a><span class="d">|</span>
+            <a onclick="toast('导出「${r.name}」会员')">导出会员</a><span class="d">|</span>
+            <a onclick="toast('查看操作记录')">操作记录</a><span class="d">|</span>
+            <span class="more">
+              <a onclick="toggleMore(this)">更多 ⌄</a>
+              <div class="more-pop">
+                <span onclick="toast('已复制标签「${r.name}」')">复制标签</span>
+                <span onclick="toast('已删除标签「${r.name}」')">删除标签</span>
+              </div>
+            </span>
+          </div>
+        </td>
+      </tr>`).join('');
+    renderPage(rows.length);
+  }
+  function renderPage(total){
+    const pages = Math.max(1, Math.ceil(total / 10));
+    let nums = '';
+    for(let i = 1; i <= Math.min(pages, 6); i++) nums += `<span class="pg ${i === 1 ? 'on' : ''}">${i}</span>`;
+    if(pages > 6) nums += `<span class="pg">···</span><span class="pg">${pages}</span>`;
+    document.getElementById('tgPage').innerHTML =
+      `<span>共 ${total} 条</span><span class="pg dis">‹</span>${nums}<span class="pg ${pages === 1 ? 'dis' : ''}">›</span>
+       <select><option>10条/页</option><option>20条/页</option><option>50条/页</option></select>
+       <span>前往</span><input value="1"><span>页</span>`;
+  }
+  function toggleVisible(el){ el.classList.toggle('on'); toast(el.classList.contains('on') ? '✓ 已开启店务端可见' : '已关闭店务端可见'); }
+  function toggleMore(a){
+    const pop = a.parentNode.querySelector('.more-pop');
+    document.querySelectorAll('.more-pop.show').forEach(x => { if(x !== pop) x.classList.remove('show'); });
+    pop.classList.toggle('show');
+  }
+  document.addEventListener('click', e => {
+    if(!e.target.closest('.more')) document.querySelectorAll('.more-pop.show').forEach(x => x.classList.remove('show'));
+  });
+  let tTimer = null;
+  function toast(msg){
+    let el = document.getElementById('tgToast');
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'tgToast';
+      el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(31,41,55,.92);'
+        + 'color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:120;transition:opacity .25s';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(tTimer);
+    tTimer = setTimeout(() => { el.style.opacity = '0'; }, 2200);
+  }
+
+  renderTabs();
+  renderTree();
+  renderTable();
+
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.k-add{background:#FD9026;color:#fff;}
+.k-opt{background:#FFF4E5;color:#B45309;border:1px solid #F8C988;}
+.k-later{background:#fff;color:#B45309;border:1px dashed #F8C988;}
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+
+<!-- ===== 本轮变动汇总悬浮窗（r39） ===== -->
+
+<!-- PD_BEGIN 产品说明 / 页面改动（build 脚本生成，勿手改） -->
+<style>
+.pd-fab{position:fixed;right:22px;bottom:22px;z-index:12900;height:38px;padding:0 14px 0 12px;
+  display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E6E8EC;border-radius:19px;
+  box-shadow:0 6px 18px rgba(17,24,39,.14);cursor:pointer;transition:all .18s;user-select:none;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
+  font-size:12.5px;line-height:1;color:#4B5563}
+.pd-fab:hover{border-color:#FD9026;color:#B45309;box-shadow:0 6px 20px rgba(253,144,38,.22)}
+.pd-fab i{width:7px;height:7px;border-radius:50%;background:#FD9026;display:block;box-shadow:0 0 0 3px rgba(253,144,38,.14)}
+.pd-fab .ct{font-size:10.5px;color:#B45309;background:#FFF4E5;border:1px solid #F8C988;border-radius:9px;
+  padding:1px 5px;line-height:1;margin-left:1px}
+.pd-fab.on{border-color:#FD9026;background:#FFF9F3}
+.pd-fab{cursor:grab;touch-action:none;transition:border-color .18s,color .18s,box-shadow .18s,background .18s}
+.pd-fab.dragging{cursor:grabbing;transition:none;box-shadow:0 8px 22px rgba(17,24,39,.22)}
+.pd-mask{position:fixed;inset:0;background:rgba(17,24,39,.26);z-index:12990;opacity:0;pointer-events:none;
+  transition:opacity .22s}
+.pd-mask.on{opacity:1;pointer-events:auto}
+.pd-dw{position:fixed;top:0;right:0;bottom:0;width:452px;max-width:94vw;background:#fff;z-index:13000;
+  border-radius:12px 0 0 12px;box-shadow:-10px 0 36px rgba(17,24,39,.16);transform:translateX(102%);
+  transition:transform .26s cubic-bezier(.32,.72,.28,1);display:flex;flex-direction:column;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
+  font-size:13px;line-height:1.65;color:#1F2937;text-align:left}
+.pd-dw.on{transform:none}
+.pd-hd{padding:17px 20px 13px;border-bottom:1px solid #F0F1F3;display:flex;align-items:flex-start;gap:10px}
+.pd-h1{font-size:15px;font-weight:600;letter-spacing:.2px}
+.pd-sub{margin-top:4px;font-size:11.5px;color:#9CA3AF}
+.pd-x{margin-left:auto;flex:none;width:28px;height:28px;border:0;background:#F5F6F8;border-radius:7px;
+  color:#6B7280;cursor:pointer;font-size:13px;line-height:1;font-family:inherit}
+.pd-x:hover{background:#EDEFF2;color:#1F2937}
+.pd-tabs{display:flex;gap:24px;padding:0 20px;border-bottom:1px solid #F0F1F3;flex:none}
+.pd-tab{position:relative;border:0;background:0;padding:11px 0;font-size:13px;color:#6B7280;cursor:pointer;
+  display:flex;align-items:center;gap:6px;font-family:inherit}
+.pd-tab.on{color:#B45309;font-weight:600}
+.pd-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#FD9026;border-radius:2px}
+.pd-tab .c{font-size:11px;color:#9CA3AF;background:#F5F6F8;border-radius:8px;padding:0 5px;line-height:15px}
+.pd-tab.on .c{color:#B45309;background:#FFF4E5}
+.pd-bd{flex:1;overflow-y:auto;padding:14px 20px 24px;overscroll-behavior:contain}
+.pd-bd::-webkit-scrollbar{width:6px}
+.pd-bd::-webkit-scrollbar-thumb{background:#E3E5E8;border-radius:3px}
+.pd-tip{font-size:11.5px;color:#9CA3AF;line-height:1.7;margin-bottom:10px}
+.pd-r{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed #F2F3F5;align-items:flex-start}
+.pd-r:last-child{border-bottom:0;padding-bottom:2px}
+.pd-no{flex:none;width:28px;text-align:right;font-family:ui-monospace,Menlo,monospace;
+  font-size:11.5px;line-height:1.85;color:#C3C7CE}
+.pd-rt{font-size:12.5px;color:#374151;line-height:1.75}
+.pdk{display:inline-block;font-size:10.5px;line-height:16px;padding:0 6px;border-radius:3px;
+  margin-right:6px;vertical-align:1px;white-space:nowrap;font-weight:400}
+.pdk-add{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
+.pdk-opt{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
+.pdk-later{background:#F3F4F6;color:#6B7280;border:1px solid #E5E7EB}
+.pdk-ui{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
+.pdk-rule{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
+.pdk-fix{background:#FEF2F2;color:#B91C1C;border:1px solid #FBD5D5}
+.pdk-doc{background:#F0FDF4;color:#15803D;border:1px solid #BBF7D0}
+.pdk-data{background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE}
+.pd-v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 9px}
+.pd-v:first-child{margin-top:2px}
+.pd-v .v{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:600;color:#B45309;
+  background:#FFF4E5;padding:4px 7px;border-radius:5px;line-height:1}
+.pd-v .d{font-size:11px;color:#9CA3AF;font-family:ui-monospace,Menlo,monospace}
+.pd-v .t{font-size:12px;color:#4B5563;font-weight:600;width:100%;line-height:1.6}
+.pd-c{background:#FAFBFC;border:1px solid #F0F1F3;border-radius:8px;padding:11px 12px;margin-bottom:9px}
+.pd-co{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;margin-bottom:7px;
+  display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+.pd-l{display:flex;gap:7px;font-size:12px;line-height:1.72;color:#4B5563;margin-top:3px}
+.pd-l b{flex:none;width:36px;color:#9CA3AF;font-weight:400}
+.pd-l.af{color:#166534}
+.pd-l.af b{color:#15803D}
+.pd-l.wh{color:#6B7280}
+.pd-ft{display:flex;gap:9px;padding:12px 20px;border-top:1px solid #F0F1F3;background:#FCFCFD;flex:none}
+.pd-ft a{flex:1;text-align:center;font-size:12px;color:#B45309;background:#fff;border:1px solid #F1E4D6;
+  border-radius:6px;padding:7px 0;text-decoration:none}
+.pd-ft a:hover{border-color:#FD9026;background:#FFF9F3}
+.pd-empty{font-size:12.5px;color:#9CA3AF;padding:34px 0;text-align:center}
+.pd-g{border:1px solid #F0F1F3;border-radius:8px;padding:10px 12px;margin-bottom:9px;background:#fff}
+.pd-gt{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+.pd-gs{font-size:11.5px;color:#9CA3AF;line-height:1.6;margin-top:3px}
+.pd-gl{margin:7px 0 0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
+.pd-gl li{margin-bottom:3px}
+.pd-gtest{margin-top:8px;padding:6px 8px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;font-size:11.5px;color:#166534;line-height:1.65}
+.pd-gtest b{color:#15803D;margin-right:4px}
+.pd-spec{margin-top:9px;border-top:1px dashed #F1E4D6;padding-top:9px}
+.pd-spech{font-size:11.5px;font-weight:600;color:#B45309;line-height:1.5;margin-bottom:7px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pd-spech span{font-weight:400;font-size:10.5px;color:#9CA3AF}
+.pd-sp{margin-bottom:9px}
+.pd-sp:last-child{margin-bottom:0}
+.pd-sph{font-size:12px;font-weight:600;color:#374151;line-height:1.55;margin-bottom:3px;padding-left:7px;border-left:2px solid #FD9026}
+.pd-spl{margin:0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
+.pd-spl li{margin-bottom:3px}
+@media (max-width:760px){.pd-fab{right:14px;bottom:14px}}
+</style>
+<div class="pd-fab" id="pdFab" role="button" tabindex="0" aria-label="打开产品说明"><i></i><span>产品说明</span><span class="ct" id="pdFabCt">0</span></div>
+<div class="pd-mask" id="pdMask"></div>
+<aside class="pd-dw" id="pdDw" role="dialog" aria-modal="false" aria-label="产品说明与页面改动">
+  <div class="pd-hd">
+    <div><div class="pd-h1">产品说明</div><div class="pd-sub" id="pdSub"></div></div>
+    <button class="pd-x" id="pdX" aria-label="关闭">&#10005;</button>
+  </div>
+  <div class="pd-tabs">
+    <button class="pd-tab on" data-t="rule">本页规则<span class="c" id="pdC1">0</span></button>
+    <button class="pd-tab" data-t="pchg">本页改动<span class="c" id="pdC3">0</span></button>
+    <button class="pd-tab" data-t="chg">页面改动<span class="c" id="pdC2">0</span></button>
+  </div>
+  <div class="pd-bd" id="pdBd"></div>
+  <div class="pd-ft">
+    <a href="docs/rules.html" target="_blank" rel="noopener">完整规则清单 208 条</a>
+    <a href="docs/changes.html" target="_blank" rel="noopener">完整变更台账</a>
+  </div>
+</aside>
+<script>
+var PD = {"n":"会员标签","r":[["200","opt","产品说明抽屉新增「本页改动」页签（位于「本页规则」与「页面改动」之间）：只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）——按变动区域分组列出区域名称、位置（页面区块 / 选择器）、改后逻辑要点与测试要点；未纳入 2.0 变动范围的页面显示空态提示；数据源 docs/_page_changes.json，随 _build_page_docs.py 重建注入各页 PD 数据（m 字段），页签计数为变动范围组数；变动组可附「完整逻辑说明」小节（spec，见第 206 条），供开发按完整逻辑重建"]],"m":[],"c":[{"v":"2.0.27","dt":"2026-12-18","t":"进行中画布可改除开始时间外全部内容并支持返回上一级配置；商品波段确认式编辑与删除二次确认；产品说明新增「本页改动」页签","it":[["ui","界面","产品说明抽屉 · 新增「本页改动」页签（本页变动范围 + 改后详细逻辑）","右下角【产品说明】抽屉只有「本页规则」与「页面改动」两个页签：本页规则是规则条文，页面改动是逐轮台账（改前 / 改后 / 为什么），开发与测试需跨多个轮次自行拼出本页最终逻辑；","页签顺序改为「本页规则 / 本页改动 / 页面改动」：新增「本页改动」页签按变动区域分组只展示本页 2.0 产生的变动范围（区域名称 + 位置）与变动后的详细逻辑要点 + 测试要点（供开发对照实现、测试编写用例）；未纳入 2.0 变动的页面显示空态；数据源 docs/_page_changes.json（12 页 34 组），随 _build_page_docs.py 注入 PD.m 字段；","开发与测试需要一页看清「本页改到哪些区域、改完后的完整逻辑是什么、怎么验」，逐轮台账不利于直接对照实现与写用例"]]},{"v":"2.0.0","dt":"2026-12-03","t":"2.0 基线建立","it":[["ui","界面","原型站 18 页（会员旅程 4 页 + 营销画布 11 页 + 会员标签 / 订单 / 销售线索 3 页）","页面右下角挂「规则速查」悬浮按钮与 171 条规则面板；底部有「原型工具」浮窗（可隐藏二期内容）；部分分析区块列为二期","三类元素全部移除，页面只剩界面本身；二期功能区块保留，不再加开发阶段标注（2.0.3 起以每页右下角【产品说明】只读抽屉替代，见 2.0.3）","2.0 的原型是「系统现状 + 待迭代界面」的干净基线，说明性内容外移到文档，避免把 1.0 的改造痕迹带进新一轮设计"]]}]};
+(function(){
+  var d = PD, dw = document.getElementById('pdDw'), mk = document.getElementById('pdMask'),
+      bd = document.getElementById('pdBd'), fab = document.getElementById('pdFab');
+  var KM = {add:'新增', opt:'优化', later:'待定'};
+  var TM = {ui:'界面', rule:'规则', fix:'修复', doc:'文档', data:'数据'};
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var nChg = d.c.reduce(function(a, x){ return a + x.it.length; }, 0);
+  document.getElementById('pdSub').textContent = d.n + ' · 2.0 基线 2026-12-03';
+  document.getElementById('pdC1').textContent = d.r.length;
+  document.getElementById('pdC2').textContent = nChg;
+  document.getElementById('pdC3').textContent = d.m.length;
+  document.getElementById('pdFabCt').textContent = d.r.length ? d.r.length : nChg;
+
+  function renderRules(){
+    if(!d.r.length){ return '<div class="pd-empty">本页未单独挂规则条目。<br>可切到「本页改动」看本页 2.0 的变动范围与改后逻辑，<br>或到完整规则清单按关键词检索。</div>'; }
+    var h = '<div class="pd-tip">编号与《现行规则清单》一致，只列与本页相关的条目。</div>';
+    d.r.forEach(function(x){
+      h += '<div class="pd-r"><span class="pd-no">' + x[0] + '</span><div class="pd-rt">'
+         + '<span class="pdk pdk-' + x[1] + '">' + (KM[x[1]] || x[1]) + '</span>' + esc(x[2]) + '</div></div>';
+    });
+    return h;
+  }
+  function renderPchg(){
+    if(!d.m || !d.m.length){ return '<div class="pd-empty">本页 2.0 暂无变动逻辑（未纳入 2.0 变动范围）。<br>可切到「页面改动」查看其它轮次记录。</div>'; }
+    var h = '<div class="pd-tip">只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）。</div>';
+    d.m.forEach(function(g, gi){
+      h += '<div class="pd-g"><div class="pd-gt"><span class="pdk pdk-opt">范围 ' + (gi + 1) + '</span>' + esc(g[0]) + '</div>';
+      if(g[1]) h += '<div class="pd-gs">位置：' + esc(g[1]) + '</div>';
+      h += '<ul class="pd-gl">' + (g[2] || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      if(g[4] && g[4].length){
+        h += '<div class="pd-spec"><div class="pd-spech">完整逻辑说明<span>供开发按此重新开发（数据口径 / 公式与阈值 / 展示与交互 / 边界处理）</span></div>';
+        g[4].forEach(function(sec){
+          h += '<div class="pd-sp"><div class="pd-sph">' + esc(sec.h) + '</div><ul class="pd-spl">'
+             + (sec.items || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+        });
+        h += '</div>';
+      }
+      if(g[3]) h += '<div class="pd-gtest"><b>测试要点</b>' + esc(g[3]) + '</div>';
+      h += '</div>';
+    });
+    return h;
+  }
+  function renderChg(){
+    if(!d.c.length){ return '<div class="pd-empty">本页在 2.0 暂无改动记录。</div>'; }
+    var h = '<div class="pd-tip">只列改动落点在本页的条目，按轮次倒序。</div>';
+    d.c.forEach(function(r){
+      h += '<div class="pd-v"><span class="v">v' + r.v + '</span><span class="d">' + r.dt + '</span>'
+         + '<span class="t">' + esc(r.t) + '</span></div>';
+      r.it.forEach(function(it){
+        h += '<div class="pd-c"><div class="pd-co"><span class="pdk pdk-' + it[0] + '">' + (TM[it[0]] || it[1]) + '</span>'
+           + esc(it[2]) + '</div>'
+           + '<div class="pd-l"><b>改前</b><span>' + esc(it[3]) + '</span></div>'
+           + '<div class="pd-l af"><b>改后</b><span>' + esc(it[4]) + '</span></div>'
+           + '<div class="pd-l wh"><b>为什么</b><span>' + esc(it[5]) + '</span></div></div>';
+      });
+    });
+    return h;
+  }
+  var cur = 'rule';
+  function paint(){
+    bd.innerHTML = cur === 'rule' ? renderRules() : (cur === 'pchg' ? renderPchg() : renderChg());
+    bd.scrollTop = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
+      b.classList.toggle('on', b.dataset.t === cur);
+    });
+  }
+  function open(t){
+    if(t) cur = t;
+    paint(); dw.classList.add('on'); mk.classList.add('on'); fab.classList.add('on');
+  }
+  function close(){ dw.classList.remove('on'); mk.classList.remove('on'); fab.classList.remove('on'); }
+  /* 胶囊可拖动：按住拖到任意位置（自动吸边留 6px），位置记在 localStorage，各页沿用；轻点仍是打开说明 */
+  var fabMoved = false;
+  (function(){
+    var KEY = 'pdFabPos_v1', dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    function place(x, y){
+      var w = fab.offsetWidth, h = fab.offsetHeight;
+      x = Math.max(6, Math.min(x, window.innerWidth - w - 6));
+      y = Math.max(6, Math.min(y, window.innerHeight - h - 6));
+      fab.style.left = x + 'px'; fab.style.top = y + 'px';
+      fab.style.right = 'auto'; fab.style.bottom = 'auto';
+    }
+    try{
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if(saved && typeof saved.x === 'number' && typeof saved.y === 'number'){
+        if(saved.vw === window.innerWidth && saved.vh === window.innerHeight) place(saved.x, saved.y);
+      }
+    }catch(e){}
+    window.addEventListener('resize', function(){
+      if(fab.style.left !== '') place(parseFloat(fab.style.left), parseFloat(fab.style.top));
+    });
+    fab.addEventListener('pointerdown', function(e){
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      var r = fab.getBoundingClientRect();
+      dragging = true; fabMoved = false; sx = e.clientX; sy = e.clientY;
+      ox = e.clientX - r.left; oy = e.clientY - r.top;
+      try{ fab.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    fab.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      if(!fabMoved && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 4) return;
+      if(!fabMoved) fab.classList.add('dragging');
+      fabMoved = true; e.preventDefault();
+      place(e.clientX - ox, e.clientY - oy);
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false; fab.classList.remove('dragging');
+      if(fabMoved){
+        try{ localStorage.setItem(KEY, JSON.stringify({ x: parseFloat(fab.style.left), y: parseFloat(fab.style.top), vw: window.innerWidth, vh: window.innerHeight })); }catch(err){}
+      }
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', endDrag);
+  })();
+  fab.addEventListener('click', function(){ if(fabMoved){ fabMoved = false; return; } dw.classList.contains('on') ? close() : open('rule'); });
+  fab.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open('rule'); } });
+  document.getElementById('pdX').addEventListener('click', close);
+  mk.addEventListener('click', close);
+  Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
+    b.addEventListener('click', function(){ cur = b.dataset.t; paint(); });
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+  paint();
+})();
+</script>
+<!-- PD_END -->
+</body>
+</html>

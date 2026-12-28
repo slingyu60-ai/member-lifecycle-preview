@@ -1,0 +1,2525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员列表 - 晓柚ROS</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #FD9026;
+    --primary-light: #FFF3E6;
+    --primary-dark: #E55F00;
+    --bg: #F4F5F7;
+    --card: #FFFFFF;
+    --border: #E8E8E8;
+    --text: #333333;
+    --text-secondary: #666666;
+    --text-muted: #999999;
+    --dark-nav: #1A1A1A;
+    --green: #52C41A;
+    --green-light: #F6FFED;
+    --blue: #1890FF;
+    --blue-light: #E6F7FF;
+    --gold: #FAAD14;
+    --gold-light: #FFFBE6;
+    --red: #FF4D4F;
+    --red-light: #FFF2F0;
+    --gray: #8C8C8C;
+    --gray-light: #F5F5F5;
+    --cyan: #13C2C2;
+    --cyan-light: #E6FFFB;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
+  }
+  a { color: var(--primary); text-decoration: none; cursor: pointer; }
+  a:hover { color: var(--primary-dark); }
+
+  /* ===== Top Navigation ===== */
+  .top-nav {
+    height: 56px; background: var(--dark-nav); color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; position: sticky; top: 0; z-index: 100;
+  }
+  .top-nav-left { display: flex; align-items: center; gap: 32px; }
+  .brand { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
+  .nav-menu { display: flex; gap: 28px; }
+  .nav-menu a { color: rgba(255,255,255,.7); font-size: 14px; transition: .2s; }
+  .nav-menu a:hover, .nav-menu a.active { color: #fff; }
+  .top-nav-right { display: flex; align-items: center; gap: 20px; color: rgba(255,255,255,.8); font-size: 13px; }
+  .top-nav-right .icon { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+  /* ===== Layout ===== */
+  .layout { display: flex; min-height: calc(100vh - 44px); }
+  .sidebar {
+    width: 200px; background: var(--card); border-right: 1px solid var(--border);
+    flex-shrink: 0; padding: 12px 0;
+  }
+  .side-group { margin-bottom: 16px; }
+  .side-title {
+    font-size: 12px; color: var(--text-muted); padding: 8px 20px 6px; font-weight: 600;
+  }
+  .side-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+    font-size: 13px; color: var(--text-secondary); cursor: pointer; transition: .15s;
+    border-left: 3px solid transparent;
+  }
+  .side-item:hover { background: #FAFAFA; color: var(--text); }
+  .side-item.active { background: var(--primary-light); color: var(--primary-dark); font-weight: 600; border-left-color: var(--primary); }
+  .side-item i { width: 18px; text-align: center; }
+
+  .main { flex: 1; min-width: 0; padding: 20px 24px 40px; }
+
+  /* ===== Common Components ===== */
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .page-title { font-size: 18px; font-weight: 700; }
+  .breadcrumb { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+  .breadcrumb a { color: var(--text-muted); }
+  .breadcrumb a:hover { color: var(--primary); }
+  .breadcrumb .sep { margin: 0 6px; }
+
+  .card {
+    background: var(--card); border-radius: 8px; border: 1px solid var(--border);
+    margin-bottom: 16px; overflow: hidden;
+  }
+  .card-head {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 20px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 4px;
+    font-size: 13px; cursor: pointer; border: 1px solid transparent; transition: .15s; line-height: 1.4;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-default { background: #fff; border-color: var(--border); color: var(--text-secondary); }
+  .btn-default:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-link { color: var(--primary); padding: 0; background: transparent; }
+  .btn-link:hover { text-decoration: underline; }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px;
+    font-size: 12px; font-weight: 500;
+  }
+  .tag-potential { background: var(--gray-light); color: var(--gray); }
+  .tag-new { background: var(--cyan-light); color: var(--cyan); }
+  .tag-active { background: var(--green-light); color: var(--green); }
+  .tag-vip { background: var(--primary-light); color: var(--primary-dark); }
+  .tag-dormant { background: var(--gold-light); color: var(--gold); }
+  .tag-lost { background: var(--red-light); color: var(--red); }
+  .tag-outline { background: #fff; border: 1px solid var(--border); color: var(--text-secondary); }
+
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .dot-potential { background: var(--gray); }
+  .dot-new { background: var(--cyan); }
+  .dot-active { background: var(--green); }
+  .dot-vip { background: var(--primary); }
+  .dot-dormant { background: var(--gold); }
+  .dot-lost { background: var(--red); }
+
+  /* ===== Filters ===== */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding: 16px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  .filter-item { display: flex; align-items: center; gap: 8px; }
+  .filter-item label { font-size: 13px; color: var(--text-secondary); }
+  .filter-item input, .filter-item select {
+    padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; outline: none;
+  }
+  .filter-item input:focus, .filter-item select:focus { border-color: var(--primary); }
+  .filter-actions { margin-left: auto; display: flex; gap: 8px; }
+
+  /* ===== Stats Row ===== */
+  .stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .stat-icon {
+    width: 42px; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .stat-info { flex: 1; }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .stat-value { font-size: 20px; font-weight: 700; }
+  .stat-trend { font-size: 11px; margin-top: 2px; }
+  .trend-up { color: var(--red); }
+  .trend-down { color: var(--green); }
+
+  /* ===== Table ===== */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    background: #FAFAFA; color: var(--text-secondary); font-weight: 600; text-align: left;
+    padding: 12px 16px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td { padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: #FAFAFA; }
+  .checkbox { width: 16px; height: 16px; cursor: pointer; }
+  .member-name { font-weight: 600; color: var(--text); }
+  .member-id { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .table-actions { display: flex; gap: 8px; }
+  .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 14px 0; }
+  .pagination button {
+    min-width: 28px; height: 28px; border: 1px solid var(--border); background: #fff; border-radius: 4px;
+    cursor: pointer; font-size: 13px;
+  }
+  .pagination button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .pagination button:disabled { color: var(--text-muted); cursor: not-allowed; }
+
+  /* ===== Member Detail ===== */
+  .detail-header { display: flex; gap: 20px; }
+  .member-profile {
+    width: 320px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px;
+    text-align: center;
+  }
+  .avatar-lg {
+    width: 80px; height: 80px; border-radius: 50%; background: #E8E8E8; margin: 0 auto 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 32px; color: var(--text-muted);
+    overflow: hidden;
+  }
+  .member-profile h3 { font-size: 18px; margin-bottom: 6px; }
+  .profile-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; }
+  .lifecycle-badge-lg {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 20px;
+    font-size: 14px; font-weight: 700; margin-bottom: 16px;
+  }
+  .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
+  .profile-stat { background: #FAFAFA; border-radius: 6px; padding: 10px; }
+  .profile-stat .value { font-size: 16px; font-weight: 700; color: var(--text); }
+  .profile-stat .label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .detail-main { flex: 1; min-width: 0; }
+  .lifecycle-card {
+    background: linear-gradient(135deg, var(--primary-light) 0%, #fff 100%);
+    border: 1px solid rgba(253,144,38,.2);
+  }
+  .lifecycle-status { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .status-left { display: flex; align-items: center; gap: 14px; }
+  .status-title { font-size: 16px; font-weight: 700; }
+  .status-desc { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+  .status-actions { display: flex; gap: 8px; }
+
+  .lifecycle-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .flow-node {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px;
+    border-radius: 8px; background: #fff; border: 1px solid var(--border); min-width: 86px;
+  }
+  .flow-node.current { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(253,144,38,.12); }
+  .flow-node.past { opacity: .65; }
+  .flow-node .node-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .flow-node .node-name { font-size: 12px; font-weight: 600; }
+  .flow-node .node-date { font-size: 11px; color: var(--text-muted); }
+  .flow-arrow { color: var(--text-muted); font-size: 14px; }
+
+  .risk-bar {
+    display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px;
+    background: #fff; border-radius: 6px; border: 1px solid var(--border);
+  }
+  .risk-label { font-size: 13px; color: var(--text-secondary); }
+  .risk-score { font-size: 18px; font-weight: 700; color: var(--red); }
+  .risk-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .section-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .section-tab {
+    padding: 10px 18px; font-size: 14px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .section-tab:hover { color: var(--primary); }
+  .section-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+  .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .info-item { display: flex; flex-direction: column; gap: 4px; }
+  .info-label { font-size: 12px; color: var(--text-muted); }
+  .info-value { font-size: 14px; color: var(--text); font-weight: 500; }
+
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before {
+    content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2px; background: var(--border);
+  }
+  .timeline-item { position: relative; padding-bottom: 18px; }
+  .timeline-item::before {
+    content: ''; position: absolute; left: -16px; top: 3px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--primary); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border);
+  }
+  .timeline-item.current::before { background: var(--primary); box-shadow: 0 0 0 3px rgba(253,144,38,.2); }
+  .timeline-time { font-size: 12px; color: var(--text-muted); }
+  .timeline-title { font-size: 14px; font-weight: 600; margin: 2px 0; }
+  .timeline-desc { font-size: 13px; color: var(--text-secondary); }
+
+  .campaign-list { display: flex; flex-direction: column; gap: 10px; }
+  .campaign-item {
+    display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+    background: #FAFAFA; border-radius: 6px; border: 1px solid var(--border);
+  }
+  .campaign-info { display: flex; flex-direction: column; gap: 4px; }
+  .campaign-name { font-weight: 600; }
+  .campaign-meta { font-size: 12px; color: var(--text-muted); }
+
+  .operate-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .operate-card {
+    padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .operate-card .title { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .operate-card .desc { font-size: 12px; color: var(--text-secondary); flex: 1; }
+
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag-cloud .tag { cursor: default; }
+
+  .hide { display: none !important; }
+
+  /* ===== Lifecycle Quick Filter ===== */
+  .stage-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stage-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 16px;
+    border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 13px; transition: .15s;
+  }
+  .stage-chip:hover { border-color: var(--primary); }
+  .stage-chip.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }
+  .stage-chip .count { font-size: 11px; color: var(--text-muted); }
+  .stage-chip.active .count { color: var(--primary-dark); }
+
+  /* ===== 全局顶栏（与会员模块其它页面一致） ===== */
+  /* ===== 全局顶栏（与其它晓柚ROS 页面一致） ===== */
+  .globalbar { height: 44px; background: #2B2F36; display: flex; align-items: center;
+    padding: 0 16px 0 14px; gap: 6px; position: sticky; top: 0; z-index: 60; }
+  .gb-brand { display: flex; align-items: center; gap: 7px; color: #fff; font-size: 15px;
+    font-weight: 600; letter-spacing: .2px; padding-right: 14px; }
+  .gb-dot { width: 16px; height: 16px; border-radius: 50%;
+    background: conic-gradient(from 210deg,#FD9026,#FFD08A 45%,#FD9026);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.16); }
+  .gb-nav { display: flex; align-items: center; gap: 2px; flex: 1; height: 100%; overflow: hidden; }
+  .gb-nav a { color: #CFD3DA; font-size: 13px; height: 44px;
+    display: inline-flex; align-items: center; padding: 0 13px; text-decoration: none;
+    transition: .15s; position: relative; }
+  .gb-nav a:hover { color: #fff; }
+  .gb-nav a.active { color: #fff; font-weight: 600; }
+  /* 选中态与「营销画布」一致：橙色下划线，不再用整块浅底 */
+  .gb-nav a.active::after { content: ""; position: absolute; left: 13px; right: 13px; bottom: 0;
+    height: 2px; background: #FD9026; border-radius: 2px; }
+  .gb-right { display: flex; align-items: center; gap: 16px; flex: none; }
+  .gb-assist { display: flex; align-items: center; gap: 6px; color: #E7E9ED; font-size: 13px; }
+  .gb-assist .ico { width: 20px; height: 20px; border-radius: 50%; background: #FD9026;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .gb-user { display: flex; align-items: center; gap: 8px; }
+  .gb-uname { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .gb-uname b { color: #fff; font-weight: 500; }
+  .gb-uname span { color: #9AA3AF; font-size: 12px; }
+  .gb-avatar { width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(180deg,#FFB067,#F0781A);
+    display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+
+  /* ===== 会员列表（按截图复刻） ===== */
+  .ml-search { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ml-search .ml-field {
+    height: 34px; min-width: 96px; border: 1px solid var(--border); border-radius: 6px;
+    padding: 0 10px; font-size: 13px; color: var(--text-secondary); background: #fff;
+    font-family: inherit; outline: none; cursor: pointer;
+  }
+  .ml-search input {
+    height: 34px; width: 300px; border: 1px solid var(--border); border-radius: 6px;
+    padding: 0 12px; font-size: 13px; color: var(--text); font-family: inherit; outline: none;
+  }
+  .ml-search input:focus, .ml-search .ml-field:focus { border-color: var(--primary); }
+  .ml-search input::placeholder { color: #B4BBC6; }
+  .ml-search .ml-right { margin-left: auto; display: flex; gap: 8px; }
+  .ml-search .btn-primary { background: #FFF1E3; color: var(--primary-dark); border: 1px solid #FBD8AE; }
+  .ml-search .btn-primary:hover { background: #FFE8D2; }
+  /* 高级筛选：橙色实心；配置：浅橙描边 */
+  .ml-search .ml-filter-btn { background: var(--primary); color: #fff; border: 1px solid var(--primary); }
+  .ml-search .ml-filter-btn:hover { background: var(--primary-dark); border-color: var(--primary-dark); color: #fff; }
+  .ml-search .ml-cfg-btn { background: var(--primary-light); color: var(--primary-dark);
+    border: 1px solid #FBD8AE; font-weight: 600; }
+  .ml-search .ml-cfg-btn:hover { background: #FFE8D2; border-color: var(--primary); }
+
+  .ml-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .ml-actions .btn { background: #fff; border: 1px solid var(--border); color: var(--text-secondary); }
+  .ml-actions .btn:hover { border-color: var(--primary); color: var(--primary); }
+  .ml-actions .btn.ml-primary { color: var(--primary-dark); border-color: #FBD8AE; background: #FFF9F4; }
+
+  .ml-bulk {
+    display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary);
+    background: #FFF9F4; border: 1px solid #FDE7D3; border-left: 3px solid var(--primary);
+    border-radius: 6px; padding: 8px 12px; margin-bottom: 10px;
+  }
+  .ml-bulk b { color: var(--primary-dark); font-weight: 700; }
+  .ml-bulk .num { color: var(--primary-dark); font-weight: 600; }
+  .ml-bulk a { color: #2F7FBF; cursor: pointer; }
+  .ml-bulk a:hover { text-decoration: underline; }
+
+  .ml-stagebar { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 10px; }
+  .ml-stagebar[hidden] { display: none; }
+  .sb-chip { display: inline-flex; align-items: center; gap: 6px; background: #FFF1E3; border: 1px solid #FBD8AE;
+    color: var(--primary-dark); border-radius: 4px; padding: 3px 9px; font-weight: 600; }
+  .sb-chip .x { cursor: pointer; font-weight: 400; }
+  .sb-chip .sb-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .ml-stagebar a { color: #2F7FBF; cursor: pointer; }
+
+  .ml-tablewrap { background: #fff; border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; }
+  .ml-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .ml-table th {
+    background: #FBFCFD; color: var(--text-secondary); font-weight: 600; text-align: left;
+    padding: 11px 7px; border-bottom: 1px solid var(--border); white-space: nowrap; font-size: 12px;
+  }
+  .ml-table td { padding: 10px 7px; border-bottom: 1px solid #F1F3F6; color: var(--text);
+    vertical-align: middle; white-space: nowrap; }
+  /* 门店名较长：允许折行，避免表格被撑得过宽 */
+  .ml-table td.wrap { white-space: normal; min-width: 112px; max-width: 128px; line-height: 1.5; }
+  .ml-table tbody tr:hover td { background: #FCFDFE; }
+  .ml-table .c-chk { width: 36px; text-align: center; }
+  .ml-table .c-sort::after { content: '⇅'; color: #C4CAD2; margin-left: 4px; font-size: 11px; }
+  .ml-table .nowrap { white-space: nowrap; }
+  .ml-table .muted { color: #B4BBC6; }
+  .ml-table .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+  .ml-tag { display: inline-block; padding: 2px 9px; border-radius: 4px; font-size: 12px;
+    font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+  .ml-tag.t-vip { background: #FFF1F0; color: #CF1322; border-color: #FFCCC7; }
+  .ml-tag.t-newreg { background: #E6F4FF; color: #1677FF; border-color: #BAE0FF; }
+  .ml-tag.t-active { background: #FFF7E6; color: #D46B08; border-color: #FFD591; }
+  .ml-tag.t-dormant { background: #F5F5F5; color: #8C8C8C; border-color: #E8E8E8; }
+  .ml-tag.t-potential { background: #F6FFED; color: #52C41A; border-color: #B7EB8F; }
+  .ml-tag.t-lost { background: #D9D9D9; color: #595959; border-color: #D9D9D9; }
+  /* 会员旅程标签：底色取自「阶段配置」里该阶段的颜色（见 STAGE_COLOR） */
+  .ml-tag.solid { color: #fff; }
+
+  /* 预警：正常（灰）/ 触发预警（橙）/ 触发条件（红） */
+  .warn-tag { display: inline-block; padding: 2px 9px; border-radius: 4px; font-size: 12px;
+    font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+  .warn-tag.w-none  { background: #F3F4F6; color: #6B7280; border-color: #E5E7EB; }
+  .warn-tag.w-warn  { background: #FFF1E3; color: #D97706; border-color: #FBD8AE; }
+  .warn-tag.w-fired { background: #FDECEC; color: #C62A1F; border-color: #F6CFCB; }
+
+  .ml-empty { text-align: center; color: #B4BBC6; padding: 28px 0; font-size: 13px; }
+
+  /* ===== 自定义列表项 弹窗 ===== */
+  .col-mask { position: fixed; inset: 0; background: rgba(17,24,39,.45); display: none;
+    align-items: center; justify-content: center; z-index: 100; }
+  .col-mask.show { display: flex; }
+  .col-box { width: 840px; max-width: 94vw; max-height: 86vh; background: #fff; border-radius: 10px;
+    overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 18px 48px rgba(16,24,40,.24); }
+  .col-head { flex: none; display: flex; align-items: center; padding: 16px 22px;
+    border-bottom: 1px solid var(--border); }
+  .col-head .t { font-size: 15px; font-weight: 700; color: var(--text); }
+  .col-head .sp { flex: 1; }
+  .col-head .x { color: #B4BBC6; cursor: pointer; font-size: 15px; }
+  .col-head .x:hover { color: var(--text-secondary); }
+  .col-body { flex: 1; overflow-y: auto; padding: 16px 22px 8px; }
+  .col-tip { font-size: 12px; color: #98A1AE; margin-bottom: 14px; line-height: 1.7; }
+  .col-tip b { color: #6B7280; }
+  .col-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px 18px; }
+  .col-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text);
+    cursor: pointer; user-select: none; }
+  .col-item .cb { width: 15px; height: 15px; border-radius: 3px; border: 1.5px solid #D6DAE0;
+    background: #fff; flex: none; position: relative; transition: .15s; }
+  .col-item.on .cb { background: var(--primary); border-color: var(--primary); }
+  .col-item.on .cb::after { content: ''; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px;
+    border: 2px solid #fff; border-top: 0; border-left: 0; transform: rotate(42deg); }
+  .col-item:not(.fixed):hover .cb { border-color: var(--primary); }
+  .col-item.fixed { cursor: not-allowed; color: #98A1AE; }
+  .col-item.fixed .cb { background: #EEF1F5; border-color: #E3E7EC; }
+  .col-item.fixed.on .cb::after { border-color: #B4BBC6; }
+  .col-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px;
+    border-top: 1px solid var(--border); background: #fff; }
+  .col-foot .btn-primary { background: var(--primary); color: #fff; border: 1px solid var(--primary); }
+  .col-foot .btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+  .col-foot .btn-default { background: #fff; border: 1px solid var(--border); color: var(--text-secondary); }
+  .col-foot .btn-default:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* 状态列：品牌标识方块（已授权用品牌色，未授权统一灰 #8C8C8C），12 个 6×2 排布 */
+  .ml-ch { display: grid; grid-template-columns: repeat(6, 19px); gap: 4px 3px; }
+  .ml-ch i {
+    width: 19px; height: 19px; border-radius: 4px; display: inline-flex; align-items: center;
+    justify-content: center; font-style: normal; color: #fff; background: #8C8C8C; overflow: hidden;
+    flex: none;
+  }
+  .ml-ch i svg { width: 100%; height: 100%; display: block; }
+  .ml-ch .ch-t { color: #fff; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .ml-bal { display: block; font-size: 11px; color: #98A1AE; margin-top: 2px; }
+  /* 字段变多时表格会横向滚动：操作列固定在右侧，始终可见 */
+  .ml-table th.ml-op, .ml-table td.ml-act {
+    position: sticky; right: 0; z-index: 1; box-shadow: -1px 0 0 #F1F3F6;
+  }
+  .ml-table th.ml-op { background: #F9FAFB; }
+  .ml-table td.ml-act { background: #fff; }
+  .ml-table tbody tr:hover td.ml-act { background: #FCFDFE; }
+  .ml-act { white-space: nowrap; }
+  .ml-act a { color: #2F7FBF; cursor: pointer; }
+  .ml-act a.danger { color: #DC2626; }
+  .ml-act .d { color: #E4E7EC; margin: 0 6px; }
+
+  .ml-page { display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    font-size: 12.5px; color: var(--text-secondary); padding: 14px 4px 4px; flex-wrap: wrap; }
+  .ml-page .pg { min-width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+    background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 6px; }
+  .ml-page .pg.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+  .ml-page .pg.dis { color: #D1D5DB; cursor: not-allowed; }
+  .ml-page select, .ml-page input {
+    height: 28px; border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px;
+    color: var(--text-secondary); font-family: inherit; padding: 0 6px; outline: none; background: #fff;
+  }
+  .ml-page input { width: 48px; text-align: center; }
+  /* 左侧菜单：按参考图比例复刻（左内边距 23 / 两列 90+auto / 行高 38 / 标题浅灰 / 条目深灰 / 分隔线右通栏） */
+  .sidenav {
+    width: 220px; background: #FFFFFF; border-right: 1px solid #E5E7EB;
+    flex-shrink: 0; padding: 12px 0 26px 23px; overflow-y: auto;
+  }
+  .nav-group { padding-bottom: 9px; margin-bottom: 10px; border-bottom: 1px solid #EFF1F4; }
+  .nav-group:last-child { border-bottom: none; }
+  .nav-group-title {
+    display: flex; align-items: center; gap: 8px; padding: 20px 0 15px;
+    font-size: 14px; color: #9A9FA6; font-weight: 400; letter-spacing: .2px;
+  }
+  .nav-group-title .gi { width: 17px; height: 17px; color: #C6CCD4; display: inline-flex; align-items: center; }
+  .nav-grid { display: grid; grid-template-columns: 90px auto; }
+  .nav-item {
+    display: inline-flex; align-items: center; gap: 5px; padding: 11px 0;
+    color: #333333; font-size: 14px; cursor: pointer; line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .nav-item:hover { color: #FD9026; }
+  .nav-item.active { color: #FD9026; font-weight: 600; }
+  /* ===== 会员详情（复刻） ===== */
+  .d-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px 16px; margin-bottom: 12px; }
+  .d-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .d-bar { width: 3px; height: 14px; border-radius: 2px; background: var(--primary); display: inline-block; flex: none; }
+  .d-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .d-tag { font-size: 11px; color: var(--primary-dark); background: #FFF1E3; border: 1px solid #FBD8AE;
+    border-radius: 4px; padding: 0 6px; line-height: 16px; }
+  .d-head .sp, .d-life-head .sp, .dr-h1 .sp, .dr-sec .sp { flex: 1; }
+  .d-warn-btn { color: var(--primary-dark) !important; border-color: #FBD8AE !important; background: #FFF9F4 !important; }
+  .d-primary-btn { background: var(--primary) !important; color: #fff !important; border-color: var(--primary) !important; }
+
+  .d-consume { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; }
+  .d-consume .kv { display: flex; gap: 4px; font-size: 12.5px; line-height: 1.7; }
+  .d-consume .kv .k { color: #98A1AE; }
+  .d-consume .kv .v { color: var(--text); }
+
+  .d-layout { display: flex; gap: 12px; align-items: flex-start; }
+  .d-side { width: 196px; flex: none; }
+  .d-main { flex: 1; min-width: 0; }
+
+  .d-profile { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 18px 14px; text-align: center; }
+  .d-avatar { width: 78px; height: 78px; border-radius: 50%; background: #F1F3F6; margin: 0 auto 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 34px; color: #C4CAD2; overflow: hidden; }
+  .d-pname { font-size: 14px; font-weight: 700; color: var(--text); display: flex; align-items: center;
+    justify-content: center; gap: 6px; }
+  .d-edit { font-size: 11.5px; color: var(--primary); border: 1px solid #FBD8AE; border-radius: 4px;
+    padding: 0 5px; line-height: 16px; cursor: pointer; font-weight: 400; }
+  .d-codes { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 12px; }
+  .d-codes .d-code { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+    color: #4B5563; }
+  .d-prows { text-align: left; }
+  .d-prows .pr { display: flex; align-items: flex-start; gap: 4px; font-size: 12.5px; line-height: 1.9; }
+  .d-prows .pr .k { color: #98A1AE; flex: none; }
+  .d-prows .pr .v { color: var(--text); word-break: break-all; }
+  .d-prows .pr .m { margin-left: auto; color: var(--primary); cursor: pointer; flex: none; padding-left: 6px; }
+
+  .d-life { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px 16px; margin-bottom: 12px; }
+  .d-life-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .d-life-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .d-life-title b { color: var(--primary-dark); }
+  /* 阶段条：系统 + 普通阶段主行程（含高价值会员，可分两行、虚线连接、芯片等高），待召回阶段单独成组 */
+  .d-steps { display: flex; align-items: center; gap: 0; flex-wrap: wrap; }
+  .d-step { flex: 0 0 auto; box-sizing: border-box; min-width: 74px; min-height: 54px; border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; background: #fff; display: flex; flex-direction: column; justify-content: center; }
+  .d-step .n { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600;
+    line-height: 17px; white-space: nowrap; }
+  .d-step .n .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .d-step .d { font-size: 11.5px; color: #98A1AE; margin-top: 4px; line-height: 16px; white-space: nowrap; }
+  .d-step .d.notyet { color: #C4CAD2; }
+  .d-step.reached .d { color: #6B7280; }
+  .d-step.on .d { font-weight: 600; }
+  .cur-tag { flex: none; font-size: 9.5px; font-weight: 700; line-height: 15px; padding: 0 4px;
+    border-radius: 3px; color: #fff; letter-spacing: .2px; }
+  /* 阶段之间：固定长度虚线连接线（r80：不再弹性拉伸，避免芯片被摊开显得松散） */
+  .d-line { flex: 0 0 26px; min-width: 18px; align-self: center; height: 0; margin: 0 6px; border-top: 1px dashed #E1E6EC; }
+  .d-line.short { flex: 0 0 16px; }
+  .d-break { flex: 0 0 100%; height: 0; }
+  /* 待召回阶段（休眠 / 流失）：单独一组，组内按状态着色（未触发 / 高风险 / N 条预警） */
+  .d-recall { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin-top: 10px;
+    padding: 6px 12px 6px 10px; background: #FCFCFD; border: 1px dashed #E1E6EC; border-radius: 10px; }
+  .d-glabel { align-self: center; font-size: 11.5px; color: #98A1AE; white-space: nowrap;
+    padding-right: 10px; border-right: 1px solid #EDF0F3; }
+  .d-step.rc { border: none; min-height: 48px; padding: 5px 9px; background: #F4F5F7; }
+  .d-step.rc .n { font-size: 12px; }
+  .d-step.rc.hi { background: #FFF7ED; }
+  .d-step.rc.fired { background: #FEF2F2; }
+  .d-step .d.rc-none { color: #98A1AE; }
+  .d-step .d.rc-high { color: #D97706; font-weight: 600; }
+  .d-step .d.rc-fired { color: #C62A1F; font-weight: 600; }
+  .d-step .d.rc-high::before { content: '⚠ '; }
+  .d-step .d.rc-fired::before { content: '⚠ '; }
+  .d-life-sub { font-size: 11.5px; color: #98A1AE; font-weight: 400; }
+  .d-loss { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 12.5px; color: #98A1AE; flex-wrap: wrap; }
+  .d-chip2 { background: #F4F5F7; border: 1px solid #EAEDF1; border-radius: 4px; padding: 2px 8px; color: #4B5563; }
+  .d-chip2 .cd { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px;
+    vertical-align: 1px; }
+  .d-chip2 .st { color: #98A1AE; font-size: 11.5px; margin-left: 4px; }
+  .d-chip2.hi { background: #FFF7ED; border-color: #FBD8AE; color: #D97706; }
+  .d-chip2.hi .st { color: #D97706; }
+  .d-chip2.fired { background: #FEF2F2; border-color: #F6CFCB; color: #C62A1F; }
+  .d-chip2.fired .st { color: #C62A1F; }
+  /* 2026-10-20（r66）一人多画布：参与中的营销画布 */
+  .d-camps { margin-top: 8px; }
+  .d-chip2.camp { background: #F3F6FB; border-color: #E4EAF2; color: #5A6B85; }
+  .d-chip2.more { background: #EEF2F8; border-color: #E1E8F1; color: #7A879A; font-size: 11.5px; }
+  .d-chip2.camp-dev { background:#F9FAFB; border:1px dashed #C9CDD4; color:#98A1AE; }
+
+  .d-assets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .d-asset { background: #F7F8FA; border: 1px solid #EFF1F4; border-radius: 6px; padding: 10px 12px; position: relative; }
+  .d-asset .a1 { font-size: 12.5px; color: var(--text); }
+  .d-asset .a1 em { font-style: normal; color: #98A1AE; font-size: 11.5px; }
+  .d-asset .a2 { font-size: 11.5px; color: #98A1AE; margin-top: 3px; }
+  .d-asset .lk { position: absolute; right: 12px; top: 11px; font-size: 11.5px; color: #2F7FBF; cursor: pointer; }
+  .d-asset .lk + .lk { right: 66px; }
+  .d-asset .ic { position: absolute; right: 10px; bottom: 8px; font-size: 15px; opacity: .45; }
+  .d-others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+  .d-others .kv { display: flex; gap: 4px; font-size: 12.5px; line-height: 1.9; }
+  .d-others .kv .k { color: #98A1AE; flex: none; }
+  .d-others .kv .v { color: var(--text); }
+
+  .d-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 4px 0 12px; flex-wrap: wrap; }
+  .d-tab { padding: 9px 12px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 2px solid transparent; }
+  .d-tab:hover { color: var(--primary); }
+  .d-tab.on { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+  .d-tab-panel { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px;
+    font-size: 12.5px; color: var(--text-secondary); line-height: 2; min-height: 92px; }
+  .d-tab-panel .chip { display: inline-block; background: #FFF1E3; border: 1px solid #FBD8AE; color: var(--primary-dark);
+    border-radius: 4px; padding: 1px 8px; margin: 0 6px 6px 0; font-size: 12px; }
+
+  /* ===== 手动调整页 ===== */
+  .aj-head { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--border);
+    border-radius: 8px; padding: 16px 20px; margin-bottom: 12px; }
+  .aj-avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--primary-light);
+    color: var(--primary-dark); display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; flex: none; }
+  .aj-info { flex: 1; min-width: 0; }
+  .aj-name { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--text); }
+  .aj-card { font-size: 12px; color: #98A1AE; }
+  .aj-sub { font-size: 12.5px; color: #98A1AE; margin-top: 4px; }
+  .aj-cur { text-align: right; flex: none; }
+  .aj-cur-l { display: block; font-size: 11.5px; color: #98A1AE; margin-bottom: 5px; }
+  .aj-req { font-size: 11.5px; color: var(--red); }
+  .aj-row select.aj-sel { width: 340px; }
+  .aj-form { display: flex; flex-direction: column; gap: 14px; }
+  .aj-row { display: flex; align-items: flex-start; gap: 12px; }
+  .aj-row > label { width: 108px; text-align: right; font-size: 13px; color: var(--text-secondary);
+    line-height: 32px; flex: none; }
+  .aj-row > label i { color: var(--red); font-style: normal; margin-left: 2px; }
+  .aj-row select, .aj-row textarea { border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+    font-family: inherit; color: var(--text); outline: none; background: #fff; }
+  .aj-row select { width: 280px; height: 32px; padding: 0 10px; }
+  .aj-row textarea { width: 520px; max-width: 100%; height: 76px; resize: vertical; padding: 7px 10px; }
+  .aj-row select:focus, .aj-row textarea:focus { border-color: var(--primary); }
+  .aj-hint { font-size: 12px; color: #98A1AE; line-height: 32px; }
+  .ckc { width: 15px; height: 15px; border-radius: 3px; border: 1.5px solid #D6DAE0; background: #fff;
+    flex: none; cursor: pointer; position: relative; margin-top: 8px; }
+  .ckc.on { background: var(--primary); border-color: var(--primary); }
+  .ckc.on::after { content: ''; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px;
+    border: 2px solid #fff; border-top: 0; border-left: 0; transform: rotate(42deg); }
+  .aj-err { min-height: 18px; font-size: 12.5px; color: var(--red); padding-left: 120px; }
+  .aj-tip { margin-top: 12px; display: flex; gap: 8px; font-size: 12.5px; color: #8A6A3C; line-height: 1.8;
+    background: #FFF9F4; border: 1px dashed #FBD8AE; border-radius: 8px; padding: 10px 12px; }
+  .aj-tip .ic { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--primary);
+    color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    margin-top: 3px; }
+  /* 弹窗形态：会员信息条做浅底分组，表单与提示条间距收紧 */
+  .aj-box { width: 780px; }
+  .aj-box .aj-head { background: #FAFBFC; margin-bottom: 18px; }
+  .aj-box .aj-hint { color: #98A1AE; }
+  .aj-box .aj-tip { margin-top: 16px; }
+  .aj-box .aj-err { padding-left: 120px; }
+  /* 流转记录：满足条件 chips + 手动调整标记 */
+  .tl-flag { font-size: 10.5px; color: var(--primary-dark); background: var(--primary-light);
+    border: 1px solid #FBD8AE; border-radius: 8px; padding: 0 6px; margin-left: 8px; font-weight: 600; }
+  .tl-item.pend::before { border-color: #F0AE7A; }
+  .tl-cond { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .tl-cond .k { font-size: 11px; color: #B4BBC6; margin-right: 2px; }
+  .tl-cond .c { font-size: 11px; color: #6B7280; background: #F4F5F7; border: 1px solid #EAEDF1;
+    border-radius: 4px; padding: 1px 7px; line-height: 17px; }
+  .tl-cond .c.more { color: var(--primary-dark); background: var(--primary-light); border-color: #FBD8AE; }
+
+  /* ===== 右侧抽屉（会员旅程详情 / 高级筛选） ===== */
+  .dr-mask { position: fixed; inset: 0; background: rgba(17,24,39,.25); display: none; z-index: 90; }
+  .dr-mask.show { display: block; }
+  .dr { position: fixed; top: 0; right: 0; bottom: 0; width: 640px; max-width: 94vw; background: #fff;
+    box-shadow: -6px 0 24px rgba(16,24,40,.14); z-index: 100; transform: translateX(102%);
+    transition: transform .26s ease; display: flex; flex-direction: column; }
+  .dr.show { transform: translateX(0); }
+  .dr-head { flex: none; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); }
+  .dr-h1 { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text); }
+  .dr-pill { font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 10px;
+    color: #16A34A; background: #EAF7EC; border: 1px solid #C6E9CC; }
+  .dr-pill.warn { color: #D97706; background: #FFF1E3; border-color: #FBD8AE; }
+  .dr-pill.fired { color: #C62A1F; background: #FDECEC; border-color: #F6CFCB; }
+  .dr-x { color: #B4BBC6; cursor: pointer; font-size: 15px; }
+  .dr-x:hover { color: var(--text-secondary); }
+  .dr-h2 { font-size: 12px; color: #98A1AE; margin-top: 6px; }
+  .dr-tabs { flex: none; display: flex; gap: 8px; padding: 12px 20px 0; flex-wrap: wrap; }
+  .dr-tab { padding: 6px 14px; font-size: 12.5px; color: var(--text-secondary); border: 1px solid var(--border);
+    border-radius: 6px; cursor: pointer; background: #fff; }
+  .dr-tab.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  .dr-body { flex: 1; overflow-y: auto; padding: 14px 20px 20px; }
+  .dr-sec { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--text);
+    margin: 4px 0 12px; }
+  .dr-link { font-size: 11.5px; color: #98A1AE; cursor: pointer; font-weight: 400; }
+  .dr-link:hover { color: var(--primary); }
+  /* 数据更新时间说明 */
+  .dr-note { font-size: 11.5px; color: #98A1AE; font-weight: 400; }
+  .dr-cap { font-size: 12px; color: #98A1AE; line-height: 1.75; margin: -6px 0 20px; }
+  .dr-cap b { color: #D97706; font-weight: 600; }
+  .dr-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .dr-box { background: #F7F8FA; border: 1px solid #EFF1F4; border-radius: 8px; padding: 11px 13px; }
+  .dr-box .l { font-size: 11.5px; color: #98A1AE; line-height: 1.5; }
+  .dr-box .v { font-size: 15px; font-weight: 700; margin-top: 7px; color: var(--text); }
+  .dr-box .v.green { color: #16A34A; }
+  .dr-box .v.orange { color: var(--primary-dark); }
+  .dr-box .v.red { color: #C62A1F; }
+  .dr-box.hi { background: #FFF9F4; border-color: #FBD8AE; }
+  .dr-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #fff;
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 18px; }
+  .dr-info .kv { padding: 12px 14px; border-bottom: 1px solid #F1F3F6; font-size: 12.5px; }
+  .dr-info .kv .k { color: #98A1AE; }
+  .dr-info .kv .v { color: var(--text); margin-top: 4px; }
+  .dr-info .kv .v.money { color: var(--primary-dark); font-weight: 600; }
+  .rl { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+  .rl-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 13px; font-weight: 700; }
+  .rl-badge { font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 1px 10px; }
+  .rl-body { padding: 12px 14px 14px; background: #fff; }
+  .rl-rule { font-size: 12.5px; color: var(--text-secondary); line-height: 1.85; background: #F7F8FA;
+    border-radius: 6px; padding: 9px 11px; }
+  .rl-row { display: flex; gap: 12px; font-size: 12.5px; line-height: 1.9; margin-top: 8px; }
+  .rl-row .k { color: #98A1AE; width: 78px; flex: none; }
+  .rl-row .v { color: var(--text); }
+  .rl-row .v.warn { color: var(--primary-dark); font-weight: 600; }
+  .rl-row .v.fired { color: #C62A1F; font-weight: 600; }
+  .rl.none { background: #F7FBF8; border-color: #D9EFDE; }
+  .rl.none .rl-head { color: #16A34A; background: #EFF8F1; }
+  .rl.none .rl-badge { color: #16A34A; background: #E2F3E6; border: 1px solid #C6E9CC; }
+  .rl.warn { background: #FFFBF3; border-color: #FBD8AE; }
+  .rl.warn .rl-head { color: #D97706; background: #FFF3E6; }
+  .rl.warn .rl-badge { color: #D97706; background: #FFEBD5; border: 1px solid #FBD8AE; }
+  .rl.fired { background: #FEF5F5; border-color: #F6CFCB; }
+  .rl.fired .rl-head { color: #C62A1F; background: #FDECEC; }
+  .rl.fired .rl-badge { color: #C62A1F; background: #FBDCDC; border: 1px solid #F6CFCB; }
+  .dr-chart { display: flex; align-items: flex-end; gap: 12px; height: 132px; margin-bottom: 18px; padding: 0 4px; }
+  .dr-bar { flex: 1; text-align: center; }
+  .dr-bar .bar { background: linear-gradient(180deg,#FB923C,#FD9026); border-radius: 4px 4px 0 0; }
+  .dr-bar .num { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 5px; }
+  .dr-bar .mon { font-size: 11.5px; color: #98A1AE; margin-top: 6px; }
+  .dr-timeline { position: relative; padding-left: 18px; }
+  .dr-timeline::before { content: ''; position: absolute; left: 4px; top: 6px; bottom: 8px; width: 1px; background: #E9ECF1; }
+  .tl-item { position: relative; padding-bottom: 14px; }
+  .tl-item::before { content: ''; position: absolute; left: -18px; top: 4px; width: 9px; height: 9px;
+    border-radius: 50%; background: #fff; border: 1.6px solid #D6DBE2; }
+  .tl-time { font-size: 11.5px; color: #98A1AE; }
+  .tl-main { font-size: 12.5px; color: var(--text); margin-top: 2px; font-weight: 600; }
+  .tl-main i { font-style: normal; color: #B4BBC6; margin: 0 6px; }
+  .tl-sub { font-size: 11.5px; color: #98A1AE; margin-top: 2px; line-height: 1.7; }
+  .dr-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    padding: 12px 20px; border-top: 1px solid var(--border); }
+  .af-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: 8px; margin-bottom: 10px; cursor: pointer; background: #fff; }
+  .af-row.on { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(253,144,38,.08); background: #FFFDFB; }
+  .af-row .tag { min-width: 76px; text-align: center; }
+  .af-row select { height: 30px; min-width: 84px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 12.5px; color: var(--text-secondary); font-family: inherit; padding: 0 8px; outline: none; background: #fff; }
+  .af-row .lb { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+  .af-range { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 6px;
+    padding: 0 8px; height: 30px; flex: 1; min-width: 0; }
+  .af-range input { border: none; outline: none; width: 84px; font-size: 12.5px; color: var(--text-secondary);
+    font-family: inherit; }
+  .af-range input::placeholder { color: #C4CAD2; }
+  .af-range .to { color: #C4CAD2; font-size: 12px; }
+  .af-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 14px; }
+  .af-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #fff;
+    background: linear-gradient(90deg,#F59E0B,#F97316); border-radius: 4px; padding: 5px 10px; }
+  .af-chip .x { cursor: pointer; opacity: .85; }
+  .af-empty { font-size: 12.5px; color: #C4CAD2; }
+/* ===== 会员旅程 · 按钮格式统一（基准：阶段规则配置页）===== */
+/* 本页整页用 --primary(#FD9026) 体系（标签页/选中态都是它），与系统主题色一致，**只统一几何**，
+   主按钮色沿用本页令牌，避免同页出现两种橙。 */
+.btn{height:35px;padding:7px 16px;border-radius:6px;font-size:13px;font-weight:400;line-height:normal;box-shadow:none;}
+.btn-sm{height:28px;padding:0 10px;border-radius:6px;font-size:12.5px;font-weight:400;}
+.btn-default, .ml-actions .btn{border-color:#D1D5DB;color:#4B5563;}
+.btn-default:hover, .ml-actions .btn:hover{border-color:var(--primary);color:var(--primary);}
+.ml-search .ml-cfg-btn{font-weight:400;}   /* 与标准档一致（原 600） */
+.col-foot .btn-default{border-color:#D1D5DB;color:#4B5563;}
+.col-foot .btn-default:hover{border-color:var(--primary);color:var(--primary);}
+</style>
+
+</head>
+<body>
+<header class="globalbar">
+  <div class="gb-brand"><span class="gb-dot"></span>晓柚ROS</div>
+  <nav class="gb-nav">
+    <a href="javascript:;">首页</a>
+        <a href="marketing-canvas-list.html">营销</a>
+    <a href="goods-edit.html">商城</a>
+        <a href="order-detail.html">订单</a>
+    <a href="member-lifecycle-ops.html" class="active">会员</a>
+    <a href="sales-lead.html">导购</a>
+        <a href="javascript:;">数据</a>
+    <a href="javascript:;">分账</a>
+    <a href="javascript:;">财务</a>
+    <a href="javascript:;">设置</a>
+  </nav>
+  <div class="gb-right">
+    <div class="gb-assist">
+      <span class="ico">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M9.3 9.2a2.9 2.9 0 0 1 5.6.9c0 1.9-2.8 2.3-2.8 4.1"/><circle cx="12" cy="17.9" r="1.15" fill="#fff" stroke="none"/></svg>
+      </span>
+      帮助中心
+    </div>
+    <div class="gb-user">
+      <span class="gb-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20"/></svg>
+      </span>
+      <span class="gb-uname"><b>超级管理员</b><span>，捷橙信息</span><span style="font-size:9px">▾</span></span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="sidenav">
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.4"/><path d="M5.2 20c1.3-3.4 3.8-5 6.8-5s5.5 1.6 6.8 5"/></svg></span>会员管理</div>
+    <div class="nav-grid">
+      <div class="nav-item active">会员列表</div>
+      <div class="nav-item" onclick="location.href='member-tag.html'" style="cursor:pointer">会员标签</div>
+      <div class="nav-item">会员信息变更</div>
+      <div class="nav-item" onclick="location.href='member-lifecycle-ops.html'" style="cursor:pointer">会员旅程</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><path d="M4.5 13.5h1.8a1.4 1.4 0 0 1 1.4 1.4v2.4a1.4 1.4 0 0 1-1.4 1.4H5.6a1.1 1.1 0 0 1-1.1-1.1v-4.1z"/><path d="M19.5 13.5h-1.8a1.4 1.4 0 0 0-1.4 1.4v2.4a1.4 1.4 0 0 0 1.4 1.4h.7a1.1 1.1 0 0 0 1.1-1.1v-4.1z"/></svg></span>客服管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">会员消息处理</div>
+      <div class="nav-item">智能回复</div>
+      <div class="nav-item">消息监控中心</div>
+      <div class="nav-item">总部客服</div>
+      <div class="nav-item">常用语设置</div>
+      <div class="nav-item">表情包管理</div>
+      <div class="nav-item">基础设置</div>
+      <div class="nav-item">投诉与建议</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l7.6 6.4-7.6 11.2L4.4 9.6 12 3.2z"/><path d="M4.4 9.6h15.2M12 3.2l-3 6.4 3 11.2 3-11.2-3-6.4z"/></svg></span>权益管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">会员等级</div>
+      <div class="nav-item">升降级设置</div>
+      <div class="nav-item">开卡设置</div>
+      <div class="nav-item">会员特权</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="18" height="13" rx="2.4"/><path d="M3 10.5h18M16.5 15h2"/></svg></span>资产管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">积分管理</div>
+      <div class="nav-item">线上储值管理</div>
+      <div class="nav-item">线下储值管理</div>
+      <div class="nav-item">返利管理</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5l-8.4 8.4a2 2 0 0 1-2.8 0l-2.2-2.2a2 2 0 0 1 0-2.8l8.4-8.4z"/><path d="M14.7 6.3l3-3 3 3-3 3"/></svg></span>辅助工具</div>
+    <div class="nav-grid">
+      <div class="nav-item">智能营销</div>
+      <div class="nav-item">访客清单</div>
+      <div class="nav-item">二维码</div>
+      <div class="nav-item" onclick="location.href='sales-lead.html'" style="cursor:pointer">销售线索</div>
+    </div>
+  </div>
+</aside>
+
+  <main class="main">
+
+    <!-- ===== VIEW: Member List（按截图复刻） ===== -->
+    <div id="view-list">
+      <div class="breadcrumb">
+        <a href="member-lifecycle-ops.html">会员</a><span class="sep">/</span><span>会员列表</span>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-body" style="padding:16px 20px;">
+          <!-- 搜索行 -->
+          <div class="ml-search">
+            <select class="ml-field" id="searchField" title="搜索字段">
+              <option>手机号</option>
+              <option>会员卡号</option>
+              <option>会员姓名</option>
+            </select>
+            <input id="searchInput" placeholder="多个手机号，用,隔开">
+            <!-- 当前周期阶段：单选下拉（默认全部） -->
+            <select class="ml-field" id="fltStage" title="按当前周期阶段筛选">
+              <option value="">全部阶段</option>
+              <option value="potential">潜客</option>
+              <option value="newreg">新注册会员</option>
+              <option value="first">首消会员</option>
+              <option value="active">活跃会员</option>
+              <option value="repeat">复购会员</option>
+              <option value="loyal">忠诚会员</option>
+              <option value="vip">高价值会员</option>
+              <option value="dormant">休眠会员</option>
+              <option value="lost">流失会员</option>
+            </select>
+            <!-- 预警状态：单选下拉（默认全部） -->
+            <select class="ml-field" id="fltWarn" title="按预警状态筛选">
+              <option value="">全部</option>
+              <option value="none">正常</option>
+              <option value="warn">触发预警</option>
+              <option value="fired">触发条件</option>
+            </select>
+            <button class="btn btn-sm btn-primary" onclick="doSearch()">搜索</button>
+            <span class="ml-right">
+              <button class="btn btn-sm ml-filter-btn" onclick="openFilterDrawer()">高级筛选</button>
+              <button class="btn btn-sm ml-cfg-btn" onclick="openColCfg()" title="自定义列表项">⚙ 配置</button>
+            </span>
+          </div>
+          <!-- 操作行 -->
+          <div class="ml-actions">
+            <button class="btn btn-sm ml-primary">赠送优惠券</button>
+            <button class="btn btn-sm ml-primary">批量操作 ▾</button>
+            <button class="btn btn-sm">导入会员</button>
+            <button class="btn btn-sm">导入修改会员</button>
+            <button class="btn btn-sm">变更手机号</button>
+            <button class="btn btn-sm">变更会员卡号</button>
+            <button class="btn btn-sm" onclick="exportMembers()" title="导出当前筛选条件下的会员列表（Excel），列与「自定义列表项」当前配置一致">导出会员</button>
+            <button class="btn btn-sm">导出相册</button>
+            <button class="btn btn-sm">添加黑名单</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 批量选择条 -->
+      <div class="ml-bulk">
+        <span>已选择 <b id="selCount">0</b> 条数据</span>
+        <span class="num" id="totalCount">84089</span> 条
+        <a onclick="selectAll()">全选</a>
+        <a onclick="clearSel()">清空</a>
+      </div>
+
+      <!-- 生命周期筛选（由「会员旅程」主页各阶段的【会员列表】入口带入 ?stage=） -->
+      <div class="ml-stagebar" id="stageBar" hidden>
+        <span>生命周期筛选：</span>
+        <span class="sb-chip" id="sbChip"></span>
+        <a onclick="clearStageFilter()">清空</a>
+      </div>
+
+      <div class="ml-tablewrap">
+        <table class="ml-table">
+          <thead><tr id="mlHeadRow"></tr></thead>
+          <tbody id="mlBody"></tbody>
+        </table>
+      </div>
+
+      <div class="ml-page">
+        <span>共 <b id="pageTotal">84089</b> 条</span>
+        <span class="pg dis">‹</span>
+        <span id="pageNums"></span>
+        <span class="pg" id="pgNext">›</span>
+        <select id="pageSize">
+          <option>10条/页</option>
+          <option>20条/页</option>
+          <option>50条/页</option>
+        </select>
+        <span>前往</span>
+        <input id="pageGo" value="1">
+        <span>页</span>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: Member Detail（按截图复刻） ===== -->
+    <div id="view-detail" class="hide">
+      <div class="breadcrumb">
+        <a onclick="showView('list')">会员</a><span class="sep">/</span><a onclick="showView('list')">会员列表</a><span class="sep">/</span><span>会员详情</span>
+      </div>
+
+      <!-- 消费信息 -->
+      <div class="d-card">
+        <div class="d-head">
+          <span class="d-bar"></span><span class="d-title">消费信息</span>
+          <span class="d-tag">明细</span>
+          <span class="sp"></span>
+        </div>
+        <div class="d-consume" id="dConsume"></div>
+      </div>
+
+      <div class="d-layout">
+        <!-- 左：会员档案 -->
+        <aside class="d-side">
+          <div class="d-profile">
+            <div class="d-avatar">👤</div>
+            <div class="d-pname"><b id="dPName">—</b><span class="d-edit" onclick="toast('编辑会员资料')">编辑</span></div>
+            <div class="d-codes">
+              <span class="d-code" title="会员码"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h6v6H4V4Zm2 2v2h2V6H6Zm8-2h6v6h-6V4Zm2 2v2h2V6h-2ZM4 14h6v6H4v-6Zm2 2v2h2v-2H6Zm9-2h2v2h-2v-2Zm3 0h2v2h-2v-2Zm-3 3h2v2h-2v-2Zm3 0h2v2h-2v-2Zm-3 3h5v0h-5Z"/></svg></span>
+              <span class="d-code" title="条形码"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h1.6v14H3V5Zm3 0h1v14H6V5Zm2.4 0h2v14h-2V5Zm3.4 0h1.2v14h-1.2V5Zm2.4 0h1.6v14h-1.6V5Zm3 0h1v14h-1V5Zm2.2 0h1.6v14h-1.6V5Z"/></svg></span>
+              <span class="d-code" title="微信"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.2 4C5.4 4 2.4 6.5 2.4 9.6c0 1.7 1 3.3 2.5 4.3l-.6 2 2.3-1.2c.8.2 1.7.4 2.6.4h.5a5 5 0 0 1-.2-1.4c0-3 3-5.4 6.6-5.4h.6C16 5.9 12.9 4 9.2 4Zm-2.3 3.1a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm4.6 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/><path d="M21.6 13.7c0-2.6-2.6-4.7-5.8-4.7s-5.8 2.1-5.8 4.7 2.6 4.7 5.8 4.7c.7 0 1.4-.1 2-.3l1.9 1-.5-1.7c1.5-.8 2.4-2.2 2.4-3.7Zm-7.6-1a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm3.8 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/></svg></span>
+            </div>
+            <div class="d-prows" id="dProfile"></div>
+          </div>
+        </aside>
+
+        <!-- 右：生命周期 + 资产 + 其他 -->
+        <section class="d-main">
+          <div class="d-life">
+            <div class="d-life-head">
+              <span class="d-life-title">当前处于「<b id="dLifeStage">—</b>」阶段<i class="d-life-sub" id="dLifeSub"></i></span>
+              <span class="sp"></span>
+              <button class="btn btn-sm d-primary-btn" onclick="openLifeDrawer()">会员旅程详情</button>
+            </div>
+            <div class="d-steps" id="dSteps"></div>
+            <div class="d-loss"><span>流失行为：</span><span id="dLossChips"></span></div>
+            <div class="d-loss d-camps"><span>参与中的画布：</span><span id="dCamps"></span></div>
+          </div>
+
+          <div class="d-card">
+            <div class="d-head"><span class="d-bar"></span><span class="d-title">资产信息</span><span class="d-tag">明细</span></div>
+            <div class="d-assets" id="dAssets"></div>
+          </div>
+
+          <div class="d-card">
+            <div class="d-head"><span class="d-bar"></span><span class="d-title">其他信息</span></div>
+            <div class="d-others" id="dOthers"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 底部页签 -->
+      <div class="d-tabs" id="dTabs"></div>
+      <div class="d-tab-panel" id="dTabPanel"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== 右侧抽屉：会员旅程详情 / 高级筛选 ===== -->
+<div class="dr-mask" id="drMask" onclick="closeDrawers()"></div>
+
+<aside class="dr" id="drLife">
+  <div class="dr-head">
+    <div class="dr-h1"><b id="dlName">—</b><span class="dr-pill" id="dlPill">—</span>
+      <span class="sp"></span><span class="dr-x" onclick="closeDrawers()">✕</span></div>
+    <div class="dr-h2" id="dlSub"></div>
+  </div>
+  <div class="dr-body">
+    <div class="dr-sec"><span class="d-bar"></span>当前周期与预警状态</div>
+    <div class="dr-boxes" id="dlBoxes"></div>
+    <div class="dr-sec"><span class="d-bar"></span>流失 / 沉睡预警详情<span class="sp"></span>
+      <a class="dr-link" onclick="toast('规则阈值可在「阶段配置」中调整')">规则阈值可在「阶段配置」中调整</a></div>
+    <div id="dlRules"></div>
+    <div class="dr-sec"><span class="d-bar"></span>会员周期变更流转记录</div>
+    <div class="dr-timeline" id="dlTimeline"></div>
+  </div>
+</aside>
+
+<aside class="dr" id="drFilter">
+  <div class="dr-head">
+    <div class="dr-h1"><b>高级筛选</b><span class="sp"></span><span class="dr-x" onclick="closeDrawers()">✕</span></div>
+  </div>
+  <div class="dr-tabs" id="afTabs"></div>
+  <div class="dr-body" id="afBody"></div>
+  <div class="dr-sec" style="padding:0 20px;">包含条件</div>
+  <div class="af-chips" id="afChips"></div>
+  <div class="dr-foot">
+    <button class="btn" onclick="closeDrawers()">取消</button>
+    <button class="btn btn-primary" onclick="applyAdvFilter()">确定</button>
+  </div>
+</aside>
+
+<!-- ===== 弹窗：手动调整生命周期阶段（复用 .col-mask 弹窗壳） ===== -->
+<div class="col-mask" id="ajMask">
+  <div class="col-box aj-box">
+    <div class="col-head"><span class="t">手动调整生命周期阶段</span><span class="sp"></span>
+      <span class="x" onclick="cancelAdjust()">✕</span></div>
+    <div class="col-body">
+      <div class="aj-head">
+        <div class="aj-avatar" id="ajAvatar">会</div>
+        <div class="aj-info">
+          <div class="aj-name"><b id="ajName">—</b><span class="aj-card mono" id="ajCard">—</span></div>
+          <div class="aj-sub" id="ajSub">—</div>
+        </div>
+        <div class="aj-cur"><span class="aj-cur-l">当前阶段</span><span id="ajCurTag"></span></div>
+      </div>
+
+      <div class="aj-form">
+        <div class="aj-row"><label>目标阶段<i>*</i></label>
+          <select id="ajTarget" class="aj-sel"></select>
+          <span class="aj-hint" id="ajTargetHint">—</span>
+        </div>
+        <div class="aj-row"><label>调整原因<i>*</i></label>
+          <select id="ajReason">
+            <option value="">请选择调整原因</option>
+            <option>客户投诉补救</option>
+            <option>服务补救（体验补偿）</option>
+            <option>数据修正（人工核对）</option>
+            <option>活动奖励 / 线下权益</option>
+            <option>其他（请在备注说明）</option>
+          </select>
+        </div>
+        <div class="aj-row"><label>通知归属导购</label>
+          <span class="ckc on" id="ajNotify"></span>
+          <span class="aj-hint">开启后调整结果将通知该会员的归属导购</span>
+        </div>
+        <div class="aj-row"><label>调整备注</label>
+          <textarea id="ajNote" maxlength="200" placeholder="可填写调整依据、审批单号等（不超过 200 字）"></textarea>
+        </div>
+        <div class="aj-err" id="ajErr"></div>
+      </div>
+
+      <div class="aj-tip">
+        <span class="ic">!</span>
+        <span>手动调整<strong>提交后立即生效</strong>；本次调整会写入「会员周期变更流转记录」，并在记录中标注为<strong>手动调整</strong>与当时满足的条件。</span>
+      </div>
+    </div>
+    <div class="col-foot">
+      <button class="btn btn-sm btn-default" onclick="cancelAdjust()">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="submitAdjust()">确认调整</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 自定义列表项 弹窗 ===== -->
+<div class="col-mask" id="colMask">
+  <div class="col-box">
+    <div class="col-head"><span class="t">自定义列表项</span><span class="sp"></span>
+      <span class="x" onclick="closeColCfg()">✕</span></div>
+    <div class="col-body">
+      <div class="col-tip">勾选需要在列表中展示的字段；<b>灰底为固定列</b>（常显、不可取消）。调整后点击「确定」生效。</div>
+      <div class="col-grid" id="colGrid"></div>
+    </div>
+    <div class="col-foot">
+      <button class="btn btn-sm btn-default" onclick="closeColCfg()">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="applyColCfg()">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+  /* ===================== 会员列表数据（演示） ===================== */
+  /* stage 取值与「会员旅程」阶段 key 对齐：potential / newreg / first / active / repeat / loyal / vip / dormant / lost */
+  const STAGE_TEXT = {
+    potential:'潜客', newreg:'新注册会员', first:'首消会员', active:'活跃会员',
+    repeat:'复购会员', loyal:'忠诚会员',
+    vip:'高价值会员', dormant:'休眠会员', lost:'流失会员'
+  };
+  /* 各阶段会员数（与主页会员分布、阶段规则配置同源，合计 93,949） */
+  const STAGE_TOTAL = {
+    potential:'21,304', newreg:'8,762', first:'9,860', active:'19,540', repeat:'12,690', loyal:'7,160',
+    vip:'5,173', dormant:'6,890', lost:'2,570'
+  };
+  const ALL_TOTAL = '93949';
+  /* 阶段颜色：与「会员旅程」编辑页里该阶段配置的颜色一致（改配置 → 这里同步改） */
+  const STAGE_COLOR = {
+    potential:'#94A3B8', newreg:'#0EA5E9', first:'#14B8A6', active:'#10B981',
+    repeat:'#3B82F6', loyal:'#8B5CF6',
+    vip:'#FD9026', dormant:'#B45309', lost:'#EF4444'
+  };
+  /* hex → rgba（用于给阶段色加淡底） */
+  const hexA = (hex, a) => {
+    const n = parseInt(String(hex).slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  };
+  const STAGE_COLOR_OF = k => STAGE_COLOR[k] || '#FD9026';
+  /* 会员旅程标签：底色 = 该阶段配置色 */
+  const stageTag = k =>
+    `<span class="ml-tag solid" style="background:${STAGE_COLOR_OF(k)};border-color:${STAGE_COLOR_OF(k)}">${STAGE_TEXT[k] || k}</span>`;
+
+  /* 预警状态：正常（灰）/ 触发预警（橙，命中部分条件）/ 触发条件（红，已满足进入待召回阶段的条件） */
+  const WARN_CLS = { none:'w-none', warn:'w-warn', fired:'w-fired' };
+  const WARN_NAME = { dormant:'沉睡预警', lost:'流失预警' };
+  const WARN_TOTAL = { none:'120,300', warn:'5,880', fired:'2,420' };
+  function warnKeys(m){
+    const d = recallOf(m.stage, 'dormant').state, l = recallOf(m.stage, 'lost').state;
+    const fired = [], high = [];
+    if(d === 'fired') fired.push('dormant'); else if(d === 'high') high.push('dormant');
+    if(l === 'fired') fired.push('lost');   else if(l === 'high') high.push('lost');
+    if(fired.length) return { k:'fired', label:'触发条件', list:fired };
+    if(high.length)  return { k:'warn',  label:high.map(x => WARN_NAME[x]).join('、'), list:high };
+    return { k:'none', label:'正常', list:[] };
+  }
+  const warnState = m => warnKeys(m).k;
+  function warnTipOf(m){
+    return RECALL_RULES.map(r => {
+      const rc = recallOf(m.stage, r.key);
+      return `${r.stage}：${rc.text}（命中 ${rc.hit}/${rc.total} 条条件）`;
+    }).join('；');
+  }
+  const warnTagOf = m => `<span class="warn-tag ${WARN_CLS[warnState(m)]}" title="${warnTipOf(m)}">${warnKeys(m).label}</span>`;
+
+  /* ===================== 自定义列表项（字段配置） =====================
+     fixed: 固定列（常显、不可取消）；on: 默认是否展示
+     顺序 = 弹窗「自定义列表项」中的排列顺序（表格列顺序见 TABLE_KEYS）
+     已按需求去掉：开卡店铺、关联品牌数、累计积分 */
+  const COL_DEF = [
+    { k:'card',    t:'会员卡号', fixed:true, on:true },
+    { k:'name',    t:'会员姓名', fixed:true, on:true },
+    { k:'phone',   t:'手机号',   fixed:true, on:true },
+    { k:'level',   t:'等级',     fixed:true, on:true },
+    { k:'source',  t:'来源',     on:true },
+    { k:'guide',   t:'归属导购', on:true },
+    { k:'store',   t:'归属店铺', on:true },
+    { k:'status',  t:'状态',     fixed:true, on:true, isMod:true },
+    { k:'pt',      t:'当前积分', on:true },
+    { k:'avail',   t:'线上储值', on:true },
+    { k:'offline', t:'线下储值', on:true },
+    { k:'rebate',  t:'当前返利', on:true },
+    { k:'rebateAll', t:'累计返利', on:true },
+    { k:'offAmt',  t:'累计线下消费金额', on:true },
+    { k:'offCnt',  t:'累计线下消费次数', on:true },
+    { k:'onAmt',   t:'累计线上消费金额', on:true },
+    { k:'onCnt',   t:'累计线上消费次数', on:true },
+    { k:'ref',     t:'推荐人',   on:true },
+    { k:'lastBuy', t:'最后消费时间', on:true },
+    { k:'lastStore', t:'最后消费店铺', on:false },
+    { k:'reg',     t:'注册时间', on:false },
+    /* —— 本轮新增配置项 —— */
+    { k:'stage',   t:'会员旅程', on:true, isNew:true },
+    /* 2026-10-20（r62）：「最近活跃」列整体移除，配置弹窗不再提供该字段 */
+    { k:'warn',    t:'预警',     on:true, isNew:true }
+  ];
+  /* 表格列顺序：生命周期相关列紧跟「等级」，方便一眼看到阶段 / 预警 */
+  const TABLE_KEYS = ['card','name','phone','level','stage','warn','source','guide','store',
+    'status','pt','avail','offline','rebate','rebateAll','offAmt','offCnt','onAmt','onCnt','ref',
+    'lastBuy','lastStore','reg'];
+  const COL_OF = k => COL_DEF.filter(c => c.k === k)[0];
+  const colOn = {};
+  COL_DEF.forEach(c => { colOn[c.k] = c.fixed ? true : !!c.on; });
+  const colVisible = k => { const c = COL_OF(k); return c.fixed ? true : !!colOn[k]; };
+  const visibleKeys = () => TABLE_KEYS.filter(colVisible);
+
+  /* 各字段的单元格渲染 */
+  const COL_R = {
+    card:  m => `<td class="mono">${m.card}</td>`,
+    name:  m => `<td>${m.name}</td>`,
+    phone: m => `<td class="mono">${m.phone}</td>`,
+    level: m => `<td>${m.level}</td>`,
+    source: () => '<td>小程序</td>',
+    guide: m => `<td>${m.guide}</td>`,
+    store: m => `<td class="wrap">${m.store}</td>`,
+    status: m => `<td>${channelHtml(m.ch)}</td>`,
+    pt:    m => `<td>${m.pt}<span class="ml-bal">可用: ${m.avail} 冻结: ${m.frozen}</span></td>`,
+    avail: m => `<td>${m.bal}${m.balNote ? `<span class="ml-bal">(${m.balNote})</span>` : ''}</td>`,
+    offline: () => '<td>0</td>',
+    rebate: () => '<td>0</td>',
+    rebateAll: () => '<td>0</td>',
+    offAmt: () => '<td class="mono">0.00</td>',
+    offCnt: () => '<td>0</td>',
+    onAmt: () => '<td class="mono">0.00</td>',
+    onCnt: () => '<td>0</td>',
+    ref:   () => '<td>无</td>',
+    lastBuy: m => `<td class="mono">${m.lastBuy || '—'}</td>`,
+    lastStore: m => `<td class="wrap">${m.store}</td>`,
+    reg:   m => `<td class="mono">${m.reg || '—'}</td>`,
+    stage: m => `<td>${STAGE_TEXT[m.stage] || m.stage}</td>`,
+    warn:  m => `<td>${warnTagOf(m)}</td>`
+  };
+
+  /* 搜索行新增的两个单选筛选：当前周期阶段 / 预警状态（默认全部） */
+  let fltStage = '', fltWarn = '';
+
+  function renderTableHead(){
+    document.getElementById('mlHeadRow').innerHTML =
+      '<th class="c-chk"><input type="checkbox" id="chkAll"></th>'
+      + visibleKeys().map(k => {
+          const c = COL_OF(k);
+          const sortable = (k === 'pt' || k === 'avail');
+          return `<th class="${sortable ? 'c-sort' : ''}">${c.t}${c.isMod ? '' : ''}</th>`;
+        }).join('')
+      + '<th class="ml-op" style="width:150px;">操作</th>';
+    const all = document.getElementById('chkAll');
+    all.addEventListener('change', e => {
+      document.querySelectorAll('.row-chk').forEach(cb => { cb.checked = e.target.checked; });
+      syncSel();
+    });
+  }
+
+  /* ===================== 自定义列表项弹窗 ===================== */
+  function openColCfg(){ renderColCfg(); document.getElementById('colMask').classList.add('show'); }
+  function closeColCfg(){ document.getElementById('colMask').classList.remove('show'); }
+  function renderColCfg(){
+    document.getElementById('colGrid').innerHTML = COL_DEF.map(c => {
+      const on = c.fixed ? true : !!colOn[c.k];
+      return `<div class="col-item ${on ? 'on' : ''} ${c.fixed ? 'fixed' : ''}" data-k="${c.k}"
+        title="${c.fixed ? '固定列：常显且不可取消' : '点击切换是否在列表中展示'}">
+        <span class="cb"></span><span>${c.t}</span></div>`;
+    }).join('');
+    document.querySelectorAll('#colGrid .col-item').forEach(el => el.addEventListener('click', () => {
+      const def = COL_OF(el.dataset.k);
+      if(def.fixed){ toast('「' + def.t + '」为固定列，不可取消'); return; }
+      colOn[def.k] = !colOn[def.k];
+      renderColCfg();
+    }));
+  }
+  function applyColCfg(){
+    closeColCfg();
+    renderTableHead(); renderList();
+    toast('✓ 列表项已更新，当前展示 ' + visibleKeys().length + ' 个字段');
+  }
+
+
+  /* 状态列：12 个渠道标识（微信/微店/QQ/抖音/天猫/小红书 + 视频号/淘宝/微博/微信小店/美团/逛逛）
+     【本轮优化】只显示已授权（点亮）的渠道图标，未授权渠道不再展示灰色占位；
+     全部未授权时显示「—」。列表头带「改」角标标识此处为改动点。 */
+  const CHANNELS = [
+    { k:'微信',     c:'#22C55E', g:'wechat' },
+    { k:'微店',     c:'#5B57B4', g:'s' },
+    { k:'QQ',       c:'#12B7F5', g:'qq' },
+    { k:'抖音',     c:'#111827', g:'note' },
+    { k:'天猫',     c:'#111827', g:'text' },
+    { k:'小红书',   c:'#111827', g:'text' },
+    { k:'视频号',   c:'#22C55E', g:'video' },
+    { k:'淘宝',     c:'#FF5000', g:'text' },
+    { k:'微博',     c:'#E6162D', g:'text' },
+    { k:'微信小店', c:'#07C160', g:'text' },
+    { k:'美团',     c:'#F5C300', g:'text' },
+    { k:'逛逛',     c:'#FF9500', g:'text' }
+  ];
+  const CH_LABEL = { '微信小店':'小店' };
+  /* 品牌图形（白） */
+  function chGlyph(c){
+    const fg = '#fff';
+    if(c.g === 'wechat') return `<svg viewBox="0 0 24 24" fill="${fg}"><path d="M9.3 3.1C5.1 3.1 1.7 5.9 1.7 9.3c0 1.9 1 3.6 2.7 4.7l-.7 2.2 2.5-1.3c.8.2 1.7.4 2.6.4h.5c-.1-.5-.2-1-.2-1.6 0-3.2 3.1-5.8 6.9-5.8h.4c-.7-2.8-3.6-4.8-7.1-4.8Zm-2.4 3.2a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm4.8 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/><path d="M22.3 13.5c0-2.8-2.8-5-6.1-5s-6.1 2.2-6.1 5 2.8 5 6.1 5c.7 0 1.4-.1 2-.4l1.9 1-.5-1.8c1.6-.9 2.7-2.3 2.7-3.8Zm-7.9-1a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm3.9 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/></svg>`;
+    if(c.g === 's') return `<svg viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="2.7" stroke-linecap="round"><path d="M16 7.7c0-2.3-1.8-4-4.1-4-2.6 0-4.5 1.7-4.5 4.2 0 2.8 2.1 3.5 3.9 4.2 1.7.6 2.7 1.2 2.7 2.8 0 1.8-1.5 3.2-3.5 3.2-2 0-3.5-1.2-3.8-3"/></svg>`;
+    if(c.g === 'qq') return `<svg viewBox="0 0 24 24" fill="${fg}"><path d="M12 2.8c-3.4 0-5.6 2.5-5.6 5.8 0 1-.6 1.7-1.1 2.6-.6.9-1.2 2-1.2 2.8 0 .8.6 1.2 1.3 1.2.7 0 1.3-.3 1.8-.8.7 1 1.8 1.8 3.1 2v1.7c0 .7.8 1.2 1.7 1.2s1.7-.5 1.7-1.2v-1.7c1.3-.2 2.4-1 3.1-2 .5.5 1.1.8 1.8.8.7 0 1.3-.4 1.3-1.2 0-.8-.6-1.9-1.2-2.8-.5-.9-1.1-1.6-1.1-2.6 0-3.3-2.2-5.8-5.6-5.8Z"/></svg>`;
+    if(c.g === 'note') return `<svg viewBox="0 0 24 24" fill="${fg}"><path d="M14.3 2.6v10.3a3.3 3.3 0 1 1-2.7-3.3v3a1.25 1.25 0 1 0 1.05 1.25V2.6h1.65Z"/><path d="M14.3 2.6c.4 2.1 1.85 3.6 4 3.9v1.95c-1.65-.1-3.05-.62-4-1.42V2.6Z"/></svg>`;
+    if(c.g === 'video') return `<svg viewBox="0 0 24 24" fill="${fg}"><circle cx="9.3" cy="12" r="3.7" fill="none" stroke="${fg}" stroke-width="1.9"/><circle cx="16.6" cy="12" r="2.1"/></svg>`;
+    const lab = CH_LABEL[c.k] || c.k;
+    return `<span class="ch-t" style="font-size:${lab.length > 2 ? 6.5 : 8}px">${lab}</span>`;
+  }
+
+  function channelHtml(list){
+    const on = CHANNELS.filter(c => list.indexOf(c.k) > -1);
+    if (!on.length) return '<div class="ml-ch" style="color:#98A1AE">—</div>';
+    return '<div class="ml-ch">' + on.map(c =>
+      `<i style="background:${c.c}" title="${c.k}（已授权）">${chGlyph(c)}</i>`
+    ).join('') + '</div>';
+  }
+
+
+  const MEMBERS = [
+    { card:'CC00058227', name:'hx5317',  phone:'19967309729', level:'铂金VIP',  stage:'vip',
+      brands:'0', guide:'wyx', store:'杭州天枢旗舰店', open:'杭州天枢旗舰店',
+      lastActive:'2026-09-18', reg:'2026-08-10',
+      ch:['微信','微店','QQ'], pt:'0',   avail:'0',   frozen:'0', acc:'0',  bal:'0' },
+    { card:'CC00058226', name:'蒙玉',    phone:'17354734066', level:'普通会员', stage:'newreg',
+      brands:'0', guide:'-', store:'杭州天枢旗舰店', open:'杭州天枢旗舰店',
+      lastActive:'2026-09-12', reg:'2026-07-22',
+      ch:['微信','微店','QQ'], pt:'755', avail:'755', frozen:'0', acc:'755', bal:'755' },
+    { card:'CC00058221', name:'昊旋',    phone:'18852572313', level:'铂金VIP',  stage:'active',
+      brands:'0', guide:'多地点推广', store:'浙江杭州旗舰店-平余区', open:'浙江杭州旗舰店-平余区',
+      lastActive:'2026-09-15', reg:'2025-06-19',
+      ch:['微信'], pt:'0', avail:'0', frozen:'0', acc:'0', bal:'0' },
+    { card:'CC00058218', name:'w',       phone:'17326098608', level:'铂金VIP',  stage:'dormant',
+      brands:'2', guide:'-', store:'云仓线下仓', open:'云仓线下仓',
+      lastActive:'2026-06-20', reg:'2025-04-08',
+      ch:[], pt:'0', avail:'0', frozen:'0', acc:'0', bal:'0' },
+    { card:'CC00058216', name:'汪小胜',  phone:'18600871687', level:'铂金VIP',  stage:'potential',
+      brands:'0', guide:'-', store:'杭州天枢旗舰店', open:'杭州天枢旗舰店',
+      lastActive:'2026-04-08', reg:'2024-11-02',
+      ch:[], pt:'0', avail:'0', frozen:'0', acc:'8', bal:'0' },
+    { card:'CC00058210', name:'微信用户', phone:'15558766093', level:'铂金VIP', stage:'lost',
+      brands:'0', guide:'-', store:'凝视频道店', open:'凝视频道店',
+      lastActive:'2026-03-11', reg:'2023-09-27',
+      ch:[], pt:'0', avail:'0', frozen:'0', acc:'0', bal:'0' },
+    { card:'CC00058230', name:'沈青',    phone:'13698745120', level:'金卡VIP',  stage:'loyal',
+      brands:'1', guide:'wyx', store:'临平银泰店', open:'临平银泰店',
+      lastActive:'2026-09-19', reg:'2025-11-08',
+      ch:['微信','微店'], pt:'2,180', avail:'2,180', frozen:'0', acc:'2,186', bal:'320' },
+    { card:'CC00058207', name:'胡润海',  phone:'15558117296', level:'银卡VIP',  stage:'repeat',
+      brands:'0', guide:'wyx', store:'临平银泰店', open:'临平银泰店',
+      lastActive:'2026-09-17', reg:'2026-02-14',
+      ch:[], pt:'0', avail:'0', frozen:'0', acc:'0', bal:'10000', balNote:'本金 ¥10000，权益金 ¥0' },
+    { card:'CC00058204', name:'11',      phone:'13781239030', level:'银卡VIP',  stage:'potential',
+      brands:'0', guide:'-', store:'杭州天枢旗舰店', open:'杭州天枢旗舰店',
+      lastActive:'2026-05-30', reg:'2024-05-06',
+      ch:[], pt:'56', avail:'56', frozen:'0', acc:'57', bal:'67', balNote:'本金 ¥67，权益金 ¥0' },
+    { card:'CC00058203', name:'娜',      phone:'15298665102', level:'银卡VIP',  stage:'newreg',
+      brands:'0', guide:'-', store:'GD149服饰体验店', open:'GD149服饰体验店',
+      lastActive:'2026-09-09', reg:'2026-09-01',
+      ch:[], pt:'0', avail:'0', frozen:'0', acc:'0', bal:'0' }
+  ];
+
+  /* 生命周期筛选（来自主页各阶段【会员列表】入口的 ?stage=）：直接落进「当前周期阶段」下拉，筛选框中可见 */
+  const STAGE_QS = new URLSearchParams(location.search).get('stage');
+  if(STAGE_TEXT[STAGE_QS]) fltStage = STAGE_QS;
+  document.getElementById('fltStage').value = fltStage;
+  const money = n => '¥' + Number(n).toLocaleString('en-US');
+
+
+  /* 列表筛选：高级筛选（阶段集合）→ 生命周期筛选 → 当前周期阶段 → 预警状态 */
+  function filteredRows(){
+    return MEMBERS.filter(m =>
+      (!advStages.length || advStages.indexOf(m.stage) > -1) &&
+      (!fltStage || m.stage === fltStage) &&
+      (!fltWarn || warnState(m) === fltWarn));
+  }
+  function totalOf(){
+    if(advStages.length)
+      return String(advStages.reduce((sum, k) => sum + Number(STAGE_TOTAL[k].replace(/,/g, '')), 0));
+    if(fltStage)    return STAGE_TOTAL[fltStage].replace(/,/g, '');
+    if(fltWarn)     return WARN_TOTAL[fltWarn].replace(/,/g, '');
+    return ALL_TOTAL;
+  }
+
+  function renderList(){
+    const keys = visibleKeys();
+    const rows = filteredRows();
+    document.getElementById('mlBody').innerHTML = rows.length
+      ? rows.map(m => `
+      <tr data-card="${m.card}" data-stage="${m.stage}" data-warn="${warnState(m)}">
+        <td class="c-chk"><input type="checkbox" class="row-chk"></td>
+        ${keys.map(k => COL_R[k](m)).join('')}
+        <td class="ml-act">
+          <a onclick="openDetail('${m.card}')">详情</a><span class="d">|</span><a class="danger" onclick="toast('已将「${m.name}」加入黑名单')">加入黑名单</a>
+        </td>
+      </tr>`).join('')
+      : `<tr><td colspan="${keys.length + 2}"><div class="ml-empty">没有匹配的会员，试试调整阶段或预警筛选</div></td></tr>`;
+    /* 数量：按阶段 / 预警筛选时显示对应人数，否则显示全量 */
+    const total = totalOf();
+    document.getElementById('totalCount').textContent = Number(total).toLocaleString('en-US');
+    document.getElementById('pageTotal').textContent = Number(total).toLocaleString('en-US');
+    renderPageNums(total);
+    bindRows();
+    clearSel();
+  }
+
+  function renderPageNums(total){
+    const pages = Math.max(1, Math.ceil(Number(total) / 10));
+    const nums = [1, 2, 3, 4, 5, 6].filter(n => n <= pages);
+    let html = nums.map(n => `<span class="pg ${n === 1 ? 'on' : ''}">${n}</span>`).join('');
+    if(pages > 6) html += `<span class="pg">···</span><span class="pg">${pages}</span>`;
+    document.getElementById('pageNums').innerHTML = html;
+  }
+
+  /* 生命周期筛选条：与「当前周期阶段」下拉保持同一份状态，颜色取该阶段的配置色 */
+  function renderStageBar(){
+    const bar = document.getElementById('stageBar');
+    const sel = document.getElementById('fltStage');
+    bar.hidden = !fltStage;
+    if(sel && sel.value !== fltStage) sel.value = fltStage || '';
+    if(!fltStage) return;
+    const c = STAGE_COLOR_OF(fltStage);
+    const chip = document.getElementById('sbChip');
+    chip.style.background = hexA(c, .10);
+    chip.style.borderColor = hexA(c, .30);
+    chip.style.color = c;
+    chip.innerHTML = `<span class="sb-dot" style="background:${c}"></span>`
+      + `<b>${STAGE_TEXT[fltStage]}</b> · ${STAGE_TOTAL[fltStage]} 人`
+      + `<span class="x" onclick="clearStageFilter()">✕</span>`;
+  }
+  function clearStageFilter(){
+    fltStage = ''; advStages = [];
+    const sel = document.getElementById('fltStage');
+    if(sel) sel.value = '';
+    renderStageBar(); renderList();
+    toast('已清空生命周期筛选');
+  }
+
+  /* ===================== 批量选择 ===================== */
+  function bindRows(){
+    document.querySelectorAll('.row-chk').forEach(cb => cb.addEventListener('change', syncSel));
+    document.getElementById('chkAll').checked = false;
+  }
+  function syncSel(){
+    const all = [...document.querySelectorAll('.row-chk')];
+    const n = all.filter(x => x.checked).length;
+    document.getElementById('selCount').textContent = n;
+    document.getElementById('chkAll').checked = n > 0 && n === all.length;
+  }
+  function selectAll(){
+    document.querySelectorAll('.row-chk').forEach(x => { x.checked = true; });
+    syncSel();
+  }
+  function clearSel(){
+    document.querySelectorAll('.row-chk').forEach(x => { x.checked = false; });
+    syncSel();
+  }
+  function doSearch(){
+    const v = document.getElementById('searchInput').value.trim();
+    toast(v ? '正在搜索：' + v : '请输入手机号后再搜索');
+  }
+
+  /* ===================== 导出会员列表 ===================== */
+  /* 单元格 HTML → 纯文本（复用列表自身的渲染，保证导出与页面看到的一致） */
+  const stripCell = h => String(h == null ? '' : h)
+    .replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+
+  function exportFilterSummary(){
+    const parts = [];
+    if(advStages.length) parts.push('高级筛选：' + advStages.map(k => STAGE_TEXT[k]).join('、'));
+    if(fltStage) parts.push('当前周期阶段：' + STAGE_TEXT[fltStage]);
+    if(fltWarn) parts.push('预警状态：' + ({ none:'正常', warn:'触发预警', fired:'触发条件' }[fltWarn] || fltWarn));
+    const kw = document.getElementById('searchInput');
+    if(kw && kw.value.trim()) parts.push('关键词：' + kw.value.trim());
+    return parts.length ? parts.join('　') : '无（全部会员）';
+  }
+
+  function buildMemberExportHTML(rows){
+    const keys = visibleKeys();
+    const head = keys.map(k => COL_OF(k).t);
+    const body = rows.map(m => keys.map(k => stripCell(COL_R[k] ? COL_R[k](m) : '')));
+    const t = new Date(), p = n => String(n).padStart(2, '0');
+    const stamp = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate())
+      + ' ' + p(t.getHours()) + ':' + p(t.getMinutes());
+    const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'
+      + '<head><meta charset="utf-8"/>'
+      + '<style>td,th{font-family:"Microsoft YaHei";font-size:11pt;border:1px solid #D9D9D9;padding:4px 7px;vertical-align:middle;}'
+      + 'th{background:#FFF3E6;font-weight:700;}h3{font-family:"Microsoft YaHei";margin:0 0 6px;}</style></head><body>'
+      + '<h3>会员管理 · 会员列表</h3>'
+      + '<div>导出时间：' + stamp + '　导出范围：当前筛选结果 <b>' + rows.length + '</b> 条 / 全部 ' + ALL_TOTAL + ' 条</div>'
+      + '<div>筛选条件：' + esc(exportFilterSummary()) + '</div>'
+      + '<div>字段（' + head.length + ' 列，与「自定义列表项」当前配置一致）：' + esc(head.join(' / ')) + '</div>'
+      + '<div>说明：会员旅程阶段与「会员旅程」模块的 9 个阶段同源；导出内容与当前列表页展示一致。</div>'
+      + '<table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>'
+      + body.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('')
+      + '</tbody></table></body></html>';
+  }
+
+  function exportMembers(){
+    try{
+      const rows = filteredRows();
+      if(!rows.length){ toast('当前筛选条件下没有可导出的会员'); return; }
+      const blob = new Blob(['\ufeff' + buildMemberExportHTML(rows)], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const t = new Date(), p = n => String(n).padStart(2, '0');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '会员列表-' + t.getFullYear() + p(t.getMonth() + 1) + p(t.getDate())
+        + '-' + p(t.getHours()) + p(t.getMinutes()) + '.xls';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+      toast('✓ 已导出 ' + rows.length + ' 条会员数据（Excel，' + visibleKeys().length + ' 个字段，列与当前配置一致）');
+    }catch(e){ toast('导出失败：' + e.message); }
+  }
+
+  /* ===================== 视图切换（列表 / 会员详情） ===================== */
+  function showView(view) {
+    document.getElementById('view-list').classList.toggle('hide', view !== 'list');
+    document.getElementById('view-detail').classList.toggle('hide', view !== 'detail');
+    window.scrollTo(0, 0);
+  }
+  /* ===================== 会员详情（按截图复刻） ===================== */
+  let curMember = MEMBERS[0];
+  /* 9 个阶段的流转步骤（详情页阶段条）：时间精确到年月日，名称展示<b>阶段全称</b>
+     高价值会员属普通阶段（主行程最后一站）；休眠 / 流失为「待召回阶段」，其时间位展示待召回状态（未触发 / 高风险 / N 条预警），不显示日期 */
+  const STAGE_STEPS = [
+    { key:'potential', n:'潜客',       d:'2025-05-12', c:'#94A3B8' },
+    { key:'newreg',    n:'新注册会员', d:'2025-04-08', c:'#0EA5E9' },
+    { key:'first',     n:'首消会员',   d:'2025-04-26', c:'#14B8A6' },
+    { key:'active',    n:'活跃会员',   d:'2025-06-19', c:'#10B981' },
+    { key:'repeat',    n:'复购会员',   d:'2026-05-20', c:'#3B82F6' },
+    { key:'loyal',     n:'忠诚会员',   d:'2026-06-28', c:'#8B5CF6' },
+    { key:'vip',       n:'高价值会员', d:'2025-09-02', c:'#FD9026' },
+    { key:'dormant',   n:'休眠会员',   d:'',           c:'#B45309' },
+    { key:'lost',      n:'流失会员',   d:'',           c:'#EF4444' }
+  ];
+  /* 各阶段的预警画像：noBuy / noLogin 为当前「无购物 / 无登录」天数，用于推导待召回阶段状态 */
+  const WARN_PROFILE = {
+    potential: { noBuy:2,   noLogin:1  },
+    newreg:    { noBuy:5,   noLogin:3  },
+    first:     { noBuy:3,   noLogin:2  },
+    active:    { noBuy:52,  noLogin:35 },
+    repeat:    { noBuy:21,  noLogin:9  },
+    loyal:     { noBuy:9,   noLogin:4  },
+    vip:       { noBuy:12,  noLogin:3  },
+    dormant:   { noBuy:80,  noLogin:46 },
+    lost:      { noBuy:118, noLogin:46 }
+  };
+  /* 待召回阶段（休眠 / 流失）的预警规则与对应的流失行为 */
+  const RECALL_RULES = [
+    { key:'dormant', stage:'休眠会员', behavior:'近30天无互动',
+      conds:[ { t:'无购物 ≥ 60 天', f: w => w.noBuy >= 60 } ] },
+    { key:'lost',    stage:'流失会员', behavior:'近30天消费金额≤1000元',
+      conds:[ { t:'无购物 ≥ 90 天', f: w => w.noBuy >= 90 },
+              { t:'无登录 ≥ 30 天', f: w => w.noLogin >= 30 } ] }
+  ];
+  const RECALL_TEXT = { none:'未触发', high:'高风险' };
+  const RECALL_COLOR = { none:'#C9CDD4', high:'#B45309', fired:'#DC2626' };
+  /* 某会员在某个待召回阶段的状态：
+     命中 0 条 → 未触发（灰）；部分命中 → 高风险（橙，触发个别条件但未进入该阶段）；全部命中 → N 条预警（红） */
+  function recallOf(stage, key){
+    const w = WARN_PROFILE[stage] || WARN_PROFILE.vip;
+    const r = RECALL_RULES.filter(x => x.key === key)[0];
+    const hit = r.conds.filter(c => c.f(w)).length;
+    const state = hit === 0 ? 'none' : (hit === r.conds.length ? 'fired' : 'high');
+    return { state, hit, total:r.conds.length, color:RECALL_COLOR[state],
+             text: state === 'fired' ? (hit + '条预警') : RECALL_TEXT[state] };
+  }
+  const WARN_STATE_TEXT = { none:'未触发', warn:'关注中', fired:'已触发' };
+  const DETAIL_OVERRIDE = {
+    'CC00058221': { amtLine:'¥12,800 / ¥0.00', cntLine:'48 / 0', items:'126', avg:'¥266.67', lastBuy:'2026-08-02 10:12:05', orders:'48' }
+  };
+  const DETAIL_TABS = ['标签','地址库','行为信息','交易明细','优惠券','礼品卡','微信代金券','信息变动','编辑历史','客群消息','微信互动','备注','会员圈层','亲友信息','会员转介'];
+  let dTab = '标签';
+
+  /* 整体预警状态：任一待召回阶段已触发 → fired；部分命中 → warn；否则 none */
+  const warnStateOf = k => {
+    const a = recallOf(k, 'dormant').state, b = recallOf(k, 'lost').state;
+    if(a === 'fired' || b === 'fired') return 'fired';
+    if(a === 'high'  || b === 'high')  return 'warn';
+    return 'none';
+  };
+  /* 待召回阶段状态 → 抽屉里的三档文案 key */
+  const recallStateOf = (stage, key) => ({ none:'none', high:'warn', fired:'fired' })[recallOf(stage, key).state];
+  const maskPhone = p => String(p || '').replace(/^(\d{3})\d{4}(\d+)$/, '$1****$2');
+  const num = n => Number(n).toLocaleString('en-US');
+
+  function openDetail(card){
+    const m = MEMBERS.filter(x => x.card === card)[0] || MEMBERS[0];
+    curMember = m;
+    renderDetail(m);
+    showView('detail');
+  }
+  function renderDetail(m){
+    const o = DETAIL_OVERRIDE[m.card] || {};
+    const wp = WARN_PROFILE[m.stage] || WARN_PROFILE.vip;
+    const ws = warnStateOf(m.stage);
+
+    /* 消费信息 */
+    document.getElementById('dConsume').innerHTML = [
+      ['累计消费金额（线上/线下）', o.amtLine || '0.00 / 0.00'],
+      ['累计消费次数（线上/线下）', o.cntLine || '0 / 0'],
+      ['累计消费件数', o.items || '0'],
+      ['会员等级折扣率', '1'],
+      ['平均客单价', o.avg || '0'],
+      ['连带率', '0.00'],
+      ['最新购买时间', o.lastBuy || '-'],
+      ['消费平均折扣率', '0.00'],
+      ['归属分销员', '-']
+    ].map(x => `<div class="kv"><span class="k">${x[0]}：</span><span class="v">${x[1]}</span></div>`).join('');
+
+    /* 会员档案 */
+    document.getElementById('dPName').textContent = m.name + '（保密）';
+    document.getElementById('dProfile').innerHTML = [
+      ['卡号：', m.card, '会员码'],
+      ['手机号：', m.phone, ''],
+      ['手机归属地：', '浙江杭州', ''],
+      ['生日：', '-', ''],
+      ['来源：', '小程序', ''],
+      ['推荐人：', '无', ''],
+      ['归属导购：', m.guide === '-' ? '无' : m.guide, ''],
+      ['归属店铺：', m.store, ''],
+      ['一级区域：', '浙江', ''],
+      ['二级区域：', '无', ''],
+      ['注册时间：', '2026-08-10 16:25:25', '修改'],
+      ['等级到期时间：', '永久有效', '修改'],
+      ['会员简介：', '', '修改']
+    ].map(x => `<div class="pr"><span class="k">${x[0]}</span><span class="v">${x[1]}</span>${x[2] ? `<span class="m" onclick="toast('${x[2]}')">${x[2]}</span>` : ''}</div>`).join('');
+
+    /* 生命周期阶段条：系统 + 普通阶段主行程（含高价值会员），待召回阶段（休眠 / 流失）单独成组 */
+    const idx = STAGE_STEPS.map(s => s.key).indexOf(m.stage);
+    const curColor = STAGE_COLOR_OF(m.stage);
+    const lifeEl = document.getElementById('dLifeStage');
+    lifeEl.textContent = STAGE_TEXT[m.stage];
+    lifeEl.style.color = curColor;          // 详情页的生命周期颜色 = 该阶段配置色
+    /* 进入某阶段的时间：直接取自「会员周期变更流转记录」，阶段条与流转记录不会互相矛盾 */
+    const stepDateOf = key => {
+      const rec = TL_ALL.filter(t => t.to === key && !t.manual)[0];
+      return rec ? rec.t.slice(0, 10) : '';
+    };
+    const chipHtml = (s, i) => {
+      const isRecallStep = (s.key === 'dormant' || s.key === 'lost');
+      const rc = isRecallStep ? recallOf(m.stage, s.key) : null;
+      const on = i === idx;
+      const reached = idx > -1 && i <= idx;
+      const c = s.c;                                   // 该阶段配置色
+      const st = on
+        ? (isRecallStep
+            ? ` style="background:${hexA(c, .12)};border:1px solid ${c};box-shadow:0 0 0 2px ${hexA(c, .14)}"`
+            : ` style="border-color:${c};background:${hexA(c, .07)};box-shadow:0 0 0 2px ${hexA(c, .14)}"`)
+        : '';
+      const rcCls = isRecallStep ? ' rc' + (rc.state === 'high' ? ' hi' : (rc.state === 'fired' ? ' fired' : '')) : '';
+      const rcTextCls = rc ? ' rc-' + rc.state : (reached ? '' : ' notyet');
+      const line2 = rc ? rc.text : (reached ? (stepDateOf(s.key) || '已进入') : '未到达');
+      return `<div class="d-step ${on ? 'on' : ''}${isRecallStep ? '' : (reached ? ' reached' : ' notyet')}${rcCls}"${st}>
+         <div class="n"><span class="dot" style="background:${c}"></span><span class="nm" style="color:${c}">${s.n}</span>${on ? `<span class="cur-tag" style="background:${c}">当前</span>` : ''}</div>
+         <div class="d${rcTextCls}">${line2}</div>
+       </div>`;
+    };
+    /* 高价值会员属普通阶段，归主行程（第 7 站）；待召回组只含休眠 / 流失（r75 修正） */
+    const normalSteps = STAGE_STEPS.slice(0, 7);
+    const recallSteps = STAGE_STEPS.slice(7);
+    document.getElementById('dSteps').innerHTML =
+      normalSteps.map((s, i) => (i ? '<span class="d-line"></span>' : '') + chipHtml(s, i) + (i === 3 ? '<span class="d-break"></span>' : '')).join('')
+      + '<span class="d-break"></span>'
+      + '<div class="d-recall"><span class="d-glabel">待召回阶段</span>'
+      + recallSteps.map((s, i) => (i ? '<span class="d-line short"></span>' : '') + chipHtml(s, i + 7)).join('')
+      + '</div>';
+    /* 头部副信息：当前阶段的进入时间与已停留天数 */
+    const curDate = stepDateOf(m.stage);
+    const subEl = document.getElementById('dLifeSub');
+    if(curDate){
+      const days = Math.max(0, Math.round((new Date(NOW().slice(0, 10)) - new Date(curDate)) / 86400000));
+      subEl.textContent = `（${curDate} 进入 · 已停留 ${days} 天）`;
+    } else subEl.textContent = '';
+    /* 流失行为：只展示「已触发」的条件（未触发的不展示），并标明其所属的待召回阶段 */
+    const lossHit = RECALL_RULES.filter(r => recallOf(m.stage, r.key).state !== 'none');
+    document.getElementById('dLossChips').innerHTML = lossHit.length
+      ? lossHit.map(r => {
+          const rc = recallOf(m.stage, r.key);
+          return `<span class="d-chip2 ${rc.state === 'high' ? 'hi' : 'fired'}">` +
+                 `<i class="cd" style="background:${rc.color}"></i>${r.stage} · ${r.behavior}` +
+                 `<span class="st">${rc.text}</span></span>`;
+        }).join('<span style="width:6px;display:inline-block"></span>')
+      : '<span class="d-noloss">暂无已触发的流失行为</span>';
+
+    /* 2026-10-20（r66）一人多画布：列出该会员当前参与的所有营销画布 */
+    const CAMPS = ['新客首单激励', '沉睡唤醒', '会员日专享', '复购券包', '生日礼遇', '流失召回', '高价值专享'];
+    const campKey = String(m.phone || m.name || '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
+    const campN = campKey % 3;
+    const camps = [];
+    for(let i = 0; i < campN; i++) camps.push(CAMPS[(campKey + i * 3) % CAMPS.length]);
+    const campList = camps.filter((x, i) => camps.indexOf(x) === i);
+    const campHtml = campList.length
+      ? campList.map(c => `<span class="d-chip2 camp">${c}</span>`).join('<span style="width:6px;display:inline-block"></span>')
+        + `<span class="d-chip2 more" title="会员同时在多条画布中执行时，各画布独立触达、效果分别归属">共 ${campList.length} 条</span>`
+      : '<span class="d-noloss">当前未参与营销画布</span>';
+    document.getElementById('dCamps').innerHTML = campHtml
+      + `<span class="d-chip2 camp-dev" title="「参与中的画布」随营销画布一起开发（产品说明开发标识，非本期范围）">随营销画布开发</span>`;
+
+    /* 资产信息 */
+    const av = m.avail, fz = m.frozen, ac = m.acc, bal = m.bal;
+    document.getElementById('dAssets').innerHTML = [
+      { a:`积分：${m.pt}`, b:`累计积分：${ac}`, c:`可用：${av} 冻结：${fz}`, links:['品牌信息','积分流水'], ic:'🪙' },
+      { a:'优惠券：36（可使用）', b:'已过期已使用：0.00', links:[], ic:'🎫' },
+      { a:'礼品卡：0（可使用）', b:'已过期已使用：0.00', links:[], ic:'🎁' },
+      { a:`线上储值：${bal}`, b:'累计线上储值：0', links:['线上储值流水'], ic:'💳' },
+      { a:'线下储值：0', b:'累计线下储值：0', links:['线下储值流水'], ic:'🏧' },
+      { a:'返利：0', b:'累计返利：0', links:['返利流水'], ic:'🧧' }
+    ].map(x => `<div class="d-asset">
+        ${x.links.map((l, i) => `<span class="lk" style="right:${12 + i * 62}px" onclick="toast('${l}')">${l}</span>`).join('')}
+        <div class="a1">${x.a}</div>
+        <div class="a2">${x.b}${x.c ? '<br>' + x.c : ''}</div>
+        <span class="ic">${x.ic}</span>
+      </div>`).join('');
+
+    /* 其他信息 */
+    const guide = m.guide === '-' ? '-' : m.guide + '（13781239030）';
+    document.getElementById('dOthers').innerHTML = [
+      ['最近关注时间：', '2025-04-01 10:58:06'], ['最后登录时间：', '2026-08-10 16:25:25'],
+      ['开卡店铺：', m.open], ['开卡导购：', guide],
+      ['来源：', '-'], ['渠道商：', '-'],
+      ['注册广告：', '-'], ['最近点击广告：', '-'],
+      ['最近点击时间：', '-']
+    ].map(x => `<div class="kv"><span class="k">${x[0]}</span><span class="v">${x[1]}</span></div>`).join('');
+
+    renderDetailTabs();
+  }
+  function renderDetailTabs(){
+    document.getElementById('dTabs').innerHTML = DETAIL_TABS
+      .map(t => `<div class="d-tab ${t === dTab ? 'on' : ''}" data-t="${t}">${t}</div>`).join('');
+    document.querySelectorAll('#dTabs .d-tab').forEach(el => el.addEventListener('click', () => {
+      dTab = el.dataset.t; renderDetailTabs();
+    }));
+    const PANEL = {
+      '标签': '<span class="chip">我是新老会员</span><span class="chip">累计购买件数 ≥ 3</span><span class="chip">沉睡会员</span>',
+      '地址库': '暂无收货地址',
+      '行为信息': '最近访问：2026-08-10 16:20 / 浏览商品 12 件 / 加购 3 件',
+      '交易明细': '累计订单 0 笔，暂无交易记录',
+      '优惠券': '可使用 36 张，已过期已使用 0.00',
+      '礼品卡': '礼品卡 0 张',
+      '微信代金券': '暂无代金券',
+      '信息变动': '手机号、归属门店暂无变动',
+      '编辑历史': '2026-08-10 由 wyx 修改归属店铺',
+      '客群消息': '近 30 天无群发消息',
+      '微信互动': '公众号关注中，小程序浏览 5 次',
+      '备注': '暂无备注',
+      '会员圈层': '暂未加入圈层',
+      '亲友信息': '暂无亲友绑定',
+      '会员转介': '暂无转介记录'
+    };
+    document.getElementById('dTabPanel').innerHTML = PANEL[dTab] || '暂无数据';
+  }
+
+  /* 各阶段的进入条件（与「会员旅程 · 阶段规则配置」页一致）：用于流转记录里回显"当时满足的条件" */
+  /* 2026-10-20（r65）：与「阶段规则配置」页同源 —— 只取现字段池，只有进入条件、没有退出条件 */
+  const ENTER_RULES = {
+    potential: ['浏览商品详情页 ≥ 10 秒，或 7 天内浏览 ≥ 3 个商品','加购 / 收藏商品但未提交订单',
+                '领取优惠券或参与抽奖、秒杀、拼团等活动','通过导购分享链接、社群二维码或门店码进入小程序',
+                '关注公众号或绑定企微导购但未授权手机号'],
+    newreg: ['完成账号注册并验证手机号'],
+    first:  ['首笔订单完结（交易完成）'],
+    active: ['交易 · 订单数 ≥ 1','交易 · 累计消费金额 ≥ ¥1,000','交易 · 客单价 ≥ ¥500','互动 · 浏览商品详情页次数 ≥ 2','互动 · 活动参与次数 ≥ 1'],
+    repeat: ['交易 · 订单数 ≥ 3','交易 · 累计消费金额 ≥ ¥5,000','交易 · 客单价 ≥ ¥800','互动 · 浏览商品详情页次数 ≥ 3'],
+    loyal:  ['交易 · 订单数 ≥ 5','交易 · 累计消费金额 ≥ ¥10,000','交易 · 客单价 ≥ ¥1,200'],
+    vip:    ['交易 · 订单数 ≥ 6','交易 · 累计消费金额 ≥ ¥20,000','交易 · 客单价 ≥ ¥2,000'],
+    dormant:['风险 · 无消费行为天数 ≥ 90','风险 · 无登录天数 ≥ 45'],
+    lost:   ['风险 · 无消费行为天数 ≥ 180','风险 · 无登录天数 ≥ 90']
+  };
+  const IS_RECALL = k => (k === 'dormant' || k === 'lost');
+  /* 阶段类型：系统阶段（潜客 / 新注册会员 / 首消会员）、普通阶段、待召回阶段（休眠 / 流失） */
+  const STAGE_KIND = k => (k === 'potential' || k === 'newreg' || k === 'first') ? '系统阶段'
+    : (IS_RECALL(k) ? '待召回阶段' : '普通阶段');
+  const pad2 = n => String(n).padStart(2, '0');
+  /* 2026-10-20（r63）：统计改为全实时——取消「每日 05:00 跑批」口径，
+     消费趋势 / 阶段分布 / 留存等与会员列表的「会员旅程」列同源，订单完结、退款、状态变更后即时重算 */
+  function nowStamp(){
+    const d = new Date();
+    const p2 = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate())
+      + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+
+  /* 当前时间（精确到时分秒） */
+  function NOW(){
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} `
+      + `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+
+  /* ===================== 手动调整生命周期阶段 ===================== */
+  const ADJ_STAGES = ['potential','newreg','active','repeat','loyal','vip','dormant','lost'];
+  let adjCur = null, adjTarget = '';
+  function openAdjust(m){
+    if(!m) return;
+    adjCur = m; adjTarget = '';
+    document.getElementById('ajName').textContent = m.name + '（保密）';
+    document.getElementById('ajCard').textContent = m.card;
+    document.getElementById('ajSub').textContent = maskPhone(m.phone) + ' · 归属店铺 ' + m.store;
+    document.getElementById('ajCurTag').innerHTML = stageTag(m.stage);
+    /* 目标阶段：单个下拉单选；会员当前阶段置灰不可选 */
+    const sel = document.getElementById('ajTarget');
+    const hint = document.getElementById('ajTargetHint');
+    const defHint = '当前为「' + STAGE_TEXT[m.stage] + '」，请选择其他阶段';
+    sel.innerHTML = '<option value="">请选择目标阶段</option>' + ADJ_STAGES.map(k => {
+      const dis = k === m.stage;
+      return '<option value="' + k + '"' + (dis ? ' disabled' : '') + '>'
+        + STAGE_TEXT[k] + '（' + STAGE_KIND(k) + ' · ' + ENTER_RULES[k].length + ' 条进入条件）'
+        + (dis ? ' · 当前阶段' : '') + '</option>';
+    }).join('');
+    sel.value = '';
+    hint.textContent = defHint;
+    sel.onchange = () => {
+      adjTarget = sel.value;
+      hint.textContent = adjTarget
+        ? STAGE_KIND(adjTarget) + ' · ' + ENTER_RULES[adjTarget].length + ' 条进入条件'
+        : defHint;
+    };
+    document.getElementById('ajReason').value = '';
+    document.getElementById('ajNote').value = '';
+    document.getElementById('ajErr').textContent = '';
+    openAjMask();
+  }
+  /* 弹窗开关（比整页视图轻，详情页始终留在下层） */
+  function openAjMask(){ document.getElementById('ajMask').classList.add('show'); }
+  function closeAjMask(){ document.getElementById('ajMask').classList.remove('show'); }
+  function cancelAdjust(){ closeAjMask(); }
+  function submitAdjust(){
+    const m = adjCur;
+    if(!m) return;
+    const err = document.getElementById('ajErr');
+    if(!adjTarget){ err.textContent = '请选择要调整到的目标阶段'; toast('请选择要调整到的目标阶段'); return; }
+    if(adjTarget === m.stage){ err.textContent = '目标阶段不能与当前阶段相同'; toast('目标阶段不能与当前阶段相同'); return; }
+    const reason = document.getElementById('ajReason').value;
+    if(!reason){ err.textContent = '请选择调整原因'; toast('请选择调整原因'); document.getElementById('ajReason').focus(); return; }
+    err.textContent = '';
+    const note = document.getElementById('ajNote').value.trim();
+    const from = m.stage;
+    m.stage = adjTarget;                                        /* 提交后立即生效 */
+    TL_ALL.unshift({
+      t: NOW(), a: STAGE_TEXT[from], b: STAGE_TEXT[adjTarget] + '（手动调整）',
+      sub: STAGE_TEXT[adjTarget], op: '超级管理员，捷橙信息', to: adjTarget,
+      manual: true, reason, note
+    });
+    renderDetail(m);
+    renderList();
+    closeAjMask();
+    toast('✓ 已将「' + m.name + '」从「' + STAGE_TEXT[from] + '」调整为「' + STAGE_TEXT[adjTarget] + '」');
+  }
+
+  /* ===================== 抽屉：会员旅程详情 ===================== */
+  const TL_ALL = [
+    { t:'2025-08-06 09:14:22', a:'导入 / 注册', b:'进入「潜客」', sub:'潜客', op:'系统导入', to:'potential' },
+    { t:'2025-09-18 16:32:05', a:'潜客', b:'新注册会员', sub:'新注册会员', op:'系统', to:'newreg' },
+    { t:'2026-04-09 11:07:48', a:'新注册会员', b:'活跃会员（完成首单）', sub:'活跃会员', op:'系统', to:'active' },
+    { t:'2026-05-20 10:22:41', a:'活跃会员', b:'复购会员（近90天复购 2 次）', sub:'复购会员', op:'系统', to:'repeat' },
+    { t:'2026-06-28 19:04:16', a:'复购会员', b:'忠诚会员（近90天消费 5 次）', sub:'忠诚会员', op:'系统', to:'loyal' },
+    { t:'2026-07-15 20:41:13', a:'忠诚会员', b:'高价值会员', sub:'高价值会员', op:'系统', to:'vip' },
+    { t:'2026-08-20 08:26:37', a:'高价值会员', b:'休眠会员', sub:'休眠会员', op:'系统', to:'dormant' },
+    { t:'2026-09-10 14:58:02', a:'休眠会员', b:'流失会员', sub:'流失会员', op:'系统', to:'lost' }
+  ];
+  /* 流转记录：倒序（最新在前）；自动流转按当前阶段截取，手动调整记录始终展示 */
+  function timelineOf(m){
+    const idx = STAGE_STEPS.map(s => s.key).indexOf(m.stage);
+    const auto = TL_ALL.filter(t => !t.manual).slice(0, idx + 1);
+    const manual = TL_ALL.filter(t => t.manual);
+    return auto.concat(manual).sort((a, b) => (a.t < b.t ? 1 : -1));
+  }
+  /* 预警详情文案：随会员实际画像（无购物 / 无登录天数）动态生成，避免文案与数据脱节 */
+  const RULE_TPL = {
+    dormant: {
+      name: '沉睡预警',
+      rule: '触发规则：会员连续无购物行为 ≥ 60 天，系统判定为「沉睡」，触发沉睡预警（预警阈值可在后台配置）。',
+      none:  w => ({ now: `无购物 ${w.noBuy} 天（< 60 天阈值），未触发；无登录 ${w.noLogin} 天` }),
+      warn:  w => ({ now: `无购物 ${w.noBuy} 天，距 60 天阈值还差 ${60 - w.noBuy} 天` }),
+      fired: w => ({ now: `无购物已 ${w.noBuy} 天，已超过阈值 60 天`,
+                     extra: w.noBuy >= 90 ? '已同时满足流失判定（无购物 ≥ 90 天）'
+                                          : `还差 ${90 - w.noBuy} 天无购物即达流失判定（≥90 天）`,
+                     act: '推送唤醒券 / 专属导购回访，7 日内激活复购' })
+    },
+    lost: {
+      name: '流失预警',
+      rule: '触发规则：无购物 ≥ 90 天且无登录 ≥ 30 天 → 流失。',
+      none:  w => ({ now: `无购物 ${w.noBuy} 天（距 90 天还差 ${90 - w.noBuy} 天）、无登录 ${w.noLogin} 天（距 30 天还差 ${30 - w.noLogin} 天），未触发` }),
+      warn:  w => ({ now: `已命中「无登录 ≥ 30 天」（${w.noLogin} 天）；无购物 ${w.noBuy} 天，距 90 天还差 ${90 - w.noBuy} 天，未全部命中` }),
+      fired: w => ({ now: `无购物 ${w.noBuy} 天、无登录 ${w.noLogin} 天，已触发流失` })
+    }
+  };
+
+  function openLifeDrawer(){
+    renderLifeDrawer(curMember);
+    openDrawer('drLife');
+  }
+  function renderLifeDrawer(m){
+    const wp = WARN_PROFILE[m.stage] || WARN_PROFILE.vip;
+    const ws = warnStateOf(m.stage);
+    const o = DETAIL_OVERRIDE[m.card] || {};
+    document.getElementById('dlName').textContent = m.name + '（保密）';
+    const pill = document.getElementById('dlPill');
+    const pillColor = STAGE_COLOR_OF(m.stage);
+    pill.textContent = STAGE_TEXT[m.stage];
+    pill.className = 'dr-pill';
+    pill.style.cssText = `background:${pillColor};border-color:${pillColor};color:#fff`;
+    document.getElementById('dlSub').textContent =
+      `${m.card} · ${maskPhone(m.phone)} · 归属店铺 ${m.store} / ${m.guide === '-' ? '无' : m.guide}`;
+
+    /* 状态卡（r74）：未触发待召回预警时，右侧展示阶段顺序靠前的两个待召回阶段并标「未触发」；
+       已触发时展示首先触达的两个预警指标（无购物 / 无登录天数） */
+    const boxes = (ws === 'none')
+      ? [ { l:'当前生命周期阶段', v:STAGE_TEXT[m.stage], c:'green' },
+          { l:'休眠会员', v:'未触发', c:'' },
+          { l:'流失会员', v:'未触发', c:'' } ]
+      : [ { l:'当前生命周期阶段', v:STAGE_TEXT[m.stage], c: ws === 'fired' ? 'red' : 'orange' },
+          { l:'无购物天数', v:wp.noBuy + ' 天', c:'orange', hi:true },
+          { l:'无登录天数', v:wp.noLogin + ' 天', c:'' } ];
+    document.getElementById('dlBoxes').innerHTML = boxes
+      .map(b => `<div class="dr-box ${b.hi ? 'hi' : ''}"><div class="l">${b.l}</div><div class="v ${b.c}">${b.v}</div></div>`).join('');
+
+    /* 流失 / 沉睡预警详情：未触发=绿、关注中=橙、已触发=红底 */
+    document.getElementById('dlRules').innerHTML = ['dormant', 'lost'].map(kind => {
+      const st = recallStateOf(m.stage, kind);
+      const t = RULE_TPL[kind][st](wp);
+      const icon = st === 'none' ? '✓' : '⚠';
+      const extra = t.extra ? `<div class="rl-row"><span class="k">距流失预警</span><span class="v">${t.extra}</span></div>` : '';
+      const act = t.act ? `<div class="rl-row"><span class="k">建议动作</span><span class="v">${t.act}</span></div>` : '';
+      return `<div class="rl ${st}">
+        <div class="rl-head"><span>${icon} ${RULE_TPL[kind].name}</span><span class="sp"></span>
+          <span class="rl-badge">${WARN_STATE_TEXT[st]}</span></div>
+        <div class="rl-body">
+          <div class="rl-rule">${RULE_TPL[kind].rule}</div>
+          <div class="rl-row"><span class="k">${kind === 'lost' ? '当前进度' : '当前状态'}</span><span class="v ${st}">${t.now}</span></div>
+          ${extra}${act}
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('dlTimeline').innerHTML = timelineOf(m).map(t => {
+      /* 该次流转所满足的「会员旅程配置条件」 */
+      const conds = ENTER_RULES[t.to] || [];
+      const shown = conds.slice(0, 3);
+      const condHtml = conds.length
+        ? `<div class="tl-cond"><span class="k">进入时满足条件</span>`
+          + shown.map(c => `<span class="c">${c}</span>`).join('')
+          + (conds.length > 3 ? `<span class="c more" title="${conds.join(' / ')}">等 ${conds.length} 条</span>` : '')
+          + '</div>'
+        : '';
+      const flag = t.manual
+        ? (t.pending ? '<span class="tl-flag pend">待生效</span>' : '<span class="tl-flag">手动调整</span>') : '';
+      const extra = t.manual
+        ? `<div class="tl-sub">调整原因：${t.reason || '—'}${t.note ? ' · 备注：' + t.note : ''}</div>`
+          + (t.pending ? `<div class="tl-sub">生效时间：${t.effDate}（生效前不参与自动阶段流转）</div>` : '')
+        : '';
+      return `<div class="tl-item${t.pending ? ' pend' : ''}"><div class="tl-time">${t.t}</div>
+        <div class="tl-main">${t.a}<i>→</i>${t.b}${flag}</div>
+        <div class="tl-sub">${t.sub}<br>操作人：${t.op}</div>
+        ${extra}${condHtml}</div>`;
+    }).join('');
+  }
+
+  /* ===================== 抽屉：高级筛选 ===================== */
+  const AF_TABS = ['基础信息', '消费订单', '会员标签', '渠道来源', '生命周期'];
+  const AF_STAGES = ['vip', 'newreg', 'active', 'repeat', 'loyal', 'dormant', 'potential', 'lost'];
+  const AF_TAB_ROWS = {
+    '基础信息': [ { t:'会员等级', sel:['全部','铂金VIP','银卡VIP','普通会员'] },
+                  { t:'会员来源', sel:['全部','小程序','门店'] },
+                  { t:'注册时间', range:true } ],
+    '消费订单': [ { t:'消费金额', sel:['全部','≥ ¥1,000','≥ ¥5,000'] },
+                  { t:'消费次数', sel:['全部','≥ 1 次','≥ 3 次'] },
+                  { t:'最近消费时间', range:true } ],
+    '会员标签': [ { t:'标签组', sel:['全部','新老会员','测试组'] },
+                  { t:'标签', sel:['全部','我是新老会员','累计购买件数'] } ],
+    '渠道来源': [ { t:'来源渠道', sel:['全部','小程序','门店','导购分享'] },
+                  { t:'归属店铺', sel:['全部','杭州天枢旗舰店','临平银泰店'] },
+                  { t:'归属导购', sel:['全部','wyx','多地点推广'] } ]
+  };
+  let afTab = '生命周期', afState = {}, advStages = [];
+  const afKey = (tab, t) => tab + '::' + t;
+  const afGet = (tab, t) => afState[afKey(tab, t)] || { on:false, mode:'全部', from:'', to:'' };
+
+  function openFilterDrawer(){ renderAf(); openDrawer('drFilter'); }
+  function renderAf(){
+    document.getElementById('afTabs').innerHTML = AF_TABS
+      .map(t => `<div class="dr-tab ${t === afTab ? 'on' : ''}" data-t="${t}">${t}</div>`).join('');
+    document.querySelectorAll('#afTabs .dr-tab').forEach(el => el.addEventListener('click', () => {
+      afTab = el.dataset.t; renderAf();
+    }));
+    document.getElementById('afBody').innerHTML = (afTab === '生命周期') ? afLifeRows() : afSimpleRows(afTab);
+    bindAfEvents();
+    renderAfChips();
+  }
+  function afLifeRows(){
+    return AF_STAGES.map(k => {
+      const s = afGet(afTab, k);
+      const sel = ['全部','已进入','未进入'].map(o => `<option ${o === s.mode ? 'selected' : ''}>${o}</option>`).join('');
+      return `<div class="af-row ${s.on ? 'on' : ''}" data-r="${k}">
+        <span class="tag ml-tag solid" style="background:${STAGE_COLOR_OF(k)};border-color:${STAGE_COLOR_OF(k)}">${STAGE_TEXT[k]}</span>
+        <select class="af-sel">${sel}</select>
+        <span class="lb">进入时间：</span>
+        <span class="af-range">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C4CAD2" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.6h17M8.2 3.4v3.2M15.8 3.4v3.2"/></svg>
+          <input class="af-from" placeholder="开始日期" value="${s.from}"><span class="to">~</span>
+          <input class="af-to" placeholder="结束日期" value="${s.to}">
+        </span>
+      </div>`;
+    }).join('');
+  }
+  function afSimpleRows(tab){
+    return AF_TAB_ROWS[tab].map(r => {
+      const s = afGet(tab, r.t);
+      if(r.range){
+        return `<div class="af-row ${s.on ? 'on' : ''}" data-r="0">
+          <span class="lb" style="min-width:76px;">${r.t}：</span>
+          <span class="af-range" style="max-width:320px;">
+            <input class="af-from" placeholder="开始日期" value="${s.from}"><span class="to">~</span>
+            <input class="af-to" placeholder="结束日期" value="${s.to}">
+          </span></div>`;
+      }
+      const sel = r.sel.map(o => `<option ${o === s.mode ? 'selected' : ''}>${o}</option>`).join('');
+      return `<div class="af-row ${s.on ? 'on' : ''}" data-r="0">
+        <span class="lb" style="min-width:76px;">${r.t}：</span>
+        <select class="af-sel">${sel}</select></div>`;
+    }).join('');
+  }
+  function bindAfEvents(){
+    document.querySelectorAll('#afBody .af-row').forEach(row => {
+      const key = row.dataset.r;
+      row.addEventListener('click', e => {
+        if(e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+        if(afTab === '生命周期'){ const s = afGet(afTab, key); s.on = !s.on; afState[afKey(afTab, key)] = s; }
+        else { const t = row.querySelector('.lb').textContent.replace('：','');
+               const s = afGet(afTab, t); s.on = !s.on; afState[afKey(afTab, t)] = s; }
+        renderAf();
+      });
+    });
+    document.querySelectorAll('#afBody .af-row').forEach(row => {
+      const sel = row.querySelector('.af-sel');
+      if(sel) sel.addEventListener('change', () => {
+        if(afTab === '生命周期'){ const s = afGet(afTab, row.dataset.r); s.mode = sel.value; afState[afKey(afTab, row.dataset.r)] = s; }
+        else { const t = row.querySelector('.lb').textContent.replace('：',''); const s = afGet(afTab, t); s.mode = sel.value; afState[afKey(afTab, t)] = s; }
+        renderAf();
+      });
+      row.querySelectorAll('.af-from, .af-to').forEach(inp => inp.addEventListener('change', () => {
+        const isFrom = inp.className === 'af-from';
+        if(afTab === '生命周期'){
+          const s = afGet(afTab, row.dataset.r); (isFrom ? s.from = inp.value : s.to = inp.value);
+          afState[afKey(afTab, row.dataset.r)] = s;
+        } else {
+          const t = row.querySelector('.lb').textContent.replace('：','');
+          const s = afGet(afTab, t); (isFrom ? s.from = inp.value : s.to = inp.value);
+          afState[afKey(afTab, t)] = s;
+        }
+        renderAfChips();
+      }));
+    });
+  }
+  function afChipTexts(){
+    const out = [];
+    AF_STAGES.forEach(k => {
+      const s = afGet('生命周期', k);
+      if(!s.on) return;
+      const rng = (s.from || s.to) ? '：进入时间' + (s.from || '开始') + ' —— ' + (s.to || '结束') : '：' + s.mode;
+      out.push({ text: STAGE_TEXT[k] + rng, tab:'生命周期', key:k });
+    });
+    AF_TABS.filter(t => t !== '生命周期').forEach(tab => {
+      AF_TAB_ROWS[tab].forEach(r => {
+        const s = afGet(tab, r.t);
+        if(!s.on) return;
+        const rng = r.range ? ((s.from || s.to) ? '：' + (s.from || '开始') + ' —— ' + (s.to || '结束') : '') : '：' + s.mode;
+        out.push({ text: r.t + rng, tab:tab, key:r.t });
+      });
+    });
+    return out;
+  }
+  function renderAfChips(){
+    const chips = afChipTexts();
+    document.getElementById('afChips').innerHTML = chips.length
+      ? chips.map(c => `<span class="af-chip">${c.text}<span class="x" onclick="removeAfChip('${c.tab}','${c.key}')">✕</span></span>`).join('')
+      : '<span class="af-empty">未选择筛选条件</span>';
+  }
+  function removeAfChip(tab, key){
+    const s = afGet(tab, key); s.on = false; s.from = ''; s.to = ''; s.mode = '全部';
+    afState[afKey(tab, key)] = s;
+    renderAf();
+  }
+  function applyAdvFilter(){
+    advStages = AF_STAGES.filter(k => afGet('生命周期', k).on);
+    closeDrawers();
+    renderList();
+    if(advStages.length){
+      toast('✓ 已应用高级筛选：' + advStages.map(k => STAGE_TEXT[k]).join('、'));
+      document.getElementById('stageBar').hidden = false;
+      document.getElementById('sbChip').innerHTML =
+        '高级筛选 · ' + advStages.map(k => STAGE_TEXT[k]).join('、') +
+        `<span class="x" onclick="clearAdvFilter()">✕</span>`;
+    } else {
+      toast('已清空高级筛选');
+    }
+  }
+  function clearAdvFilter(){
+    advStages = [];
+    renderStageBar();
+    renderList();
+  }
+
+  /* ===================== 抽屉开关 ===================== */
+  function openDrawer(id){
+    document.getElementById('drMask').classList.add('show');
+    document.getElementById(id).classList.add('show');
+  }
+  function closeDrawers(){
+    document.getElementById('drMask').classList.remove('show');
+    ['drLife','drFilter'].forEach(id => document.getElementById(id).classList.remove('show'));
+  }
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeDrawers(); });
+  let tTimer = null;
+  function toast(msg){
+    let el = document.getElementById('mlToast');
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'mlToast';
+      el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:rgba(31,41,55,.92);'
+        + 'color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:120;transition:opacity .25s';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(tTimer);
+    tTimer = setTimeout(() => { el.style.opacity = '0'; }, 2200);
+  }
+
+  /* 搜索行新增的两个单选下拉：默认「全部」，选择后即时过滤列表 */
+  const fsEl = document.getElementById('fltStage');
+  const fwEl = document.getElementById('fltWarn');
+  fsEl.addEventListener('change', () => { fltStage = fsEl.value; renderStageBar(); renderList(); });
+  fwEl.addEventListener('change', () => { fltWarn = fwEl.value; renderList(); });
+  /* 弹窗遮罩点击关闭 */
+  document.getElementById('colMask').addEventListener('mousedown', e => {
+    if(e.target === document.getElementById('colMask')) closeColCfg();
+  });
+  /* 手动调整弹窗：点遮罩空白处或按 ESC 关闭（与列表项弹窗一致） */
+  document.getElementById('ajMask').addEventListener('mousedown', e => {
+    if(e.target === document.getElementById('ajMask')) cancelAdjust();
+  });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && document.getElementById('ajMask').classList.contains('show')) cancelAdjust();
+  });
+
+  renderTableHead();
+  renderStageBar();
+  renderList();
+  if(STAGE_QS && STAGE_TEXT[STAGE_QS]){
+    toast('已按「' + STAGE_TEXT[STAGE_QS] + '」筛选：共 ' + STAGE_TOTAL[STAGE_QS] + ' 人');
+  }
+
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.k-add{background:#FD9026;color:#fff;}
+.k-opt{background:#FFF4E5;color:#B45309;border:1px solid #F8C988;}
+.k-later{background:#fff;color:#B45309;border:1px dashed #F8C988;}
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+
+<!-- ===== 本轮变动汇总悬浮窗（r39） ===== -->
+
+<!-- PD_BEGIN 产品说明 / 页面改动（build 脚本生成，勿手改） -->
+<style>
+.pd-fab{position:fixed;right:22px;bottom:22px;z-index:12900;height:38px;padding:0 14px 0 12px;
+  display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E6E8EC;border-radius:19px;
+  box-shadow:0 6px 18px rgba(17,24,39,.14);cursor:pointer;transition:all .18s;user-select:none;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
+  font-size:12.5px;line-height:1;color:#4B5563}
+.pd-fab:hover{border-color:#FD9026;color:#B45309;box-shadow:0 6px 20px rgba(253,144,38,.22)}
+.pd-fab i{width:7px;height:7px;border-radius:50%;background:#FD9026;display:block;box-shadow:0 0 0 3px rgba(253,144,38,.14)}
+.pd-fab .ct{font-size:10.5px;color:#B45309;background:#FFF4E5;border:1px solid #F8C988;border-radius:9px;
+  padding:1px 5px;line-height:1;margin-left:1px}
+.pd-fab.on{border-color:#FD9026;background:#FFF9F3}
+.pd-fab{cursor:grab;touch-action:none;transition:border-color .18s,color .18s,box-shadow .18s,background .18s}
+.pd-fab.dragging{cursor:grabbing;transition:none;box-shadow:0 8px 22px rgba(17,24,39,.22)}
+.pd-mask{position:fixed;inset:0;background:rgba(17,24,39,.26);z-index:12990;opacity:0;pointer-events:none;
+  transition:opacity .22s}
+.pd-mask.on{opacity:1;pointer-events:auto}
+.pd-dw{position:fixed;top:0;right:0;bottom:0;width:452px;max-width:94vw;background:#fff;z-index:13000;
+  border-radius:12px 0 0 12px;box-shadow:-10px 0 36px rgba(17,24,39,.16);transform:translateX(102%);
+  transition:transform .26s cubic-bezier(.32,.72,.28,1);display:flex;flex-direction:column;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
+  font-size:13px;line-height:1.65;color:#1F2937;text-align:left}
+.pd-dw.on{transform:none}
+.pd-hd{padding:17px 20px 13px;border-bottom:1px solid #F0F1F3;display:flex;align-items:flex-start;gap:10px}
+.pd-h1{font-size:15px;font-weight:600;letter-spacing:.2px}
+.pd-sub{margin-top:4px;font-size:11.5px;color:#9CA3AF}
+.pd-x{margin-left:auto;flex:none;width:28px;height:28px;border:0;background:#F5F6F8;border-radius:7px;
+  color:#6B7280;cursor:pointer;font-size:13px;line-height:1;font-family:inherit}
+.pd-x:hover{background:#EDEFF2;color:#1F2937}
+.pd-tabs{display:flex;gap:24px;padding:0 20px;border-bottom:1px solid #F0F1F3;flex:none}
+.pd-tab{position:relative;border:0;background:0;padding:11px 0;font-size:13px;color:#6B7280;cursor:pointer;
+  display:flex;align-items:center;gap:6px;font-family:inherit}
+.pd-tab.on{color:#B45309;font-weight:600}
+.pd-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#FD9026;border-radius:2px}
+.pd-tab .c{font-size:11px;color:#9CA3AF;background:#F5F6F8;border-radius:8px;padding:0 5px;line-height:15px}
+.pd-tab.on .c{color:#B45309;background:#FFF4E5}
+.pd-bd{flex:1;overflow-y:auto;padding:14px 20px 24px;overscroll-behavior:contain}
+.pd-bd::-webkit-scrollbar{width:6px}
+.pd-bd::-webkit-scrollbar-thumb{background:#E3E5E8;border-radius:3px}
+.pd-tip{font-size:11.5px;color:#9CA3AF;line-height:1.7;margin-bottom:10px}
+.pd-r{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed #F2F3F5;align-items:flex-start}
+.pd-r:last-child{border-bottom:0;padding-bottom:2px}
+.pd-no{flex:none;width:28px;text-align:right;font-family:ui-monospace,Menlo,monospace;
+  font-size:11.5px;line-height:1.85;color:#C3C7CE}
+.pd-rt{font-size:12.5px;color:#374151;line-height:1.75}
+.pdk{display:inline-block;font-size:10.5px;line-height:16px;padding:0 6px;border-radius:3px;
+  margin-right:6px;vertical-align:1px;white-space:nowrap;font-weight:400}
+.pdk-add{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
+.pdk-opt{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
+.pdk-later{background:#F3F4F6;color:#6B7280;border:1px solid #E5E7EB}
+.pdk-ui{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
+.pdk-rule{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
+.pdk-fix{background:#FEF2F2;color:#B91C1C;border:1px solid #FBD5D5}
+.pdk-doc{background:#F0FDF4;color:#15803D;border:1px solid #BBF7D0}
+.pdk-data{background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE}
+.pd-v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 9px}
+.pd-v:first-child{margin-top:2px}
+.pd-v .v{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:600;color:#B45309;
+  background:#FFF4E5;padding:4px 7px;border-radius:5px;line-height:1}
+.pd-v .d{font-size:11px;color:#9CA3AF;font-family:ui-monospace,Menlo,monospace}
+.pd-v .t{font-size:12px;color:#4B5563;font-weight:600;width:100%;line-height:1.6}
+.pd-c{background:#FAFBFC;border:1px solid #F0F1F3;border-radius:8px;padding:11px 12px;margin-bottom:9px}
+.pd-co{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;margin-bottom:7px;
+  display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+.pd-l{display:flex;gap:7px;font-size:12px;line-height:1.72;color:#4B5563;margin-top:3px}
+.pd-l b{flex:none;width:36px;color:#9CA3AF;font-weight:400}
+.pd-l.af{color:#166534}
+.pd-l.af b{color:#15803D}
+.pd-l.wh{color:#6B7280}
+.pd-ft{display:flex;gap:9px;padding:12px 20px;border-top:1px solid #F0F1F3;background:#FCFCFD;flex:none}
+.pd-ft a{flex:1;text-align:center;font-size:12px;color:#B45309;background:#fff;border:1px solid #F1E4D6;
+  border-radius:6px;padding:7px 0;text-decoration:none}
+.pd-ft a:hover{border-color:#FD9026;background:#FFF9F3}
+.pd-empty{font-size:12.5px;color:#9CA3AF;padding:34px 0;text-align:center}
+.pd-g{border:1px solid #F0F1F3;border-radius:8px;padding:10px 12px;margin-bottom:9px;background:#fff}
+.pd-gt{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+.pd-gs{font-size:11.5px;color:#9CA3AF;line-height:1.6;margin-top:3px}
+.pd-gl{margin:7px 0 0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
+.pd-gl li{margin-bottom:3px}
+.pd-gtest{margin-top:8px;padding:6px 8px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;font-size:11.5px;color:#166534;line-height:1.65}
+.pd-gtest b{color:#15803D;margin-right:4px}
+.pd-spec{margin-top:9px;border-top:1px dashed #F1E4D6;padding-top:9px}
+.pd-spech{font-size:11.5px;font-weight:600;color:#B45309;line-height:1.5;margin-bottom:7px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pd-spech span{font-weight:400;font-size:10.5px;color:#9CA3AF}
+.pd-sp{margin-bottom:9px}
+.pd-sp:last-child{margin-bottom:0}
+.pd-sph{font-size:12px;font-weight:600;color:#374151;line-height:1.55;margin-bottom:3px;padding-left:7px;border-left:2px solid #FD9026}
+.pd-spl{margin:0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
+.pd-spl li{margin-bottom:3px}
+@media (max-width:760px){.pd-fab{right:14px;bottom:14px}}
+</style>
+<div class="pd-fab" id="pdFab" role="button" tabindex="0" aria-label="打开产品说明"><i></i><span>产品说明</span><span class="ct" id="pdFabCt">0</span></div>
+<div class="pd-mask" id="pdMask"></div>
+<aside class="pd-dw" id="pdDw" role="dialog" aria-modal="false" aria-label="产品说明与页面改动">
+  <div class="pd-hd">
+    <div><div class="pd-h1">产品说明</div><div class="pd-sub" id="pdSub"></div></div>
+    <button class="pd-x" id="pdX" aria-label="关闭">&#10005;</button>
+  </div>
+  <div class="pd-tabs">
+    <button class="pd-tab on" data-t="rule">本页规则<span class="c" id="pdC1">0</span></button>
+    <button class="pd-tab" data-t="pchg">本页改动<span class="c" id="pdC3">0</span></button>
+    <button class="pd-tab" data-t="chg">页面改动<span class="c" id="pdC2">0</span></button>
+  </div>
+  <div class="pd-bd" id="pdBd"></div>
+  <div class="pd-ft">
+    <a href="docs/rules.html" target="_blank" rel="noopener">完整规则清单 208 条</a>
+    <a href="docs/changes.html" target="_blank" rel="noopener">完整变更台账</a>
+  </div>
+</aside>
+<script>
+var PD = {"n":"会员列表","r":[["1","add","会员列表【配置】可勾选字段：会员旅程 / 预警（列配置按账号保存）"],["2","add","会员详情「会员旅程展示」板块：展示当前所处阶段 + 阶段步骤条"],["6","add","会员旅程详情的统计类数据为实时计算（分钟级增量），页面给出本次数据读取时间"],["8","add","会员列表「状态」列只显示已授权（点亮）的渠道图标"],["16","add","会员详情会员旅程板块无「手动调整」入口，阶段只按规则自动流转"],["42","add","会员列表「会员旅程」列之后为「预警」列，两列均为可配置项；活跃度由会员旅程阶段表达"],["47","add","统计全部实时（分钟级增量，无每日跑批）：会员详情 / 看板 / 列表同一数据源；消费类指标按订单完结计入，退款实时回冲"],["58","add","统计订单来源为商城订单 / 零售开单 / 线下订单；线上完结后无退款入口，零售与线下退款触发回冲"],["98","add","会员列表预警筛选下拉默认项文案为「全部」（选项含 正常 / 触发预警 / 触发条件）"],["99","add","会员详情按钮文案为「会员旅程详情」，与模块名统一"],["100","add","会员旅程详情抽屉含三块：当前周期与预警状态 → 流失 / 沉睡预警详情 → 会员旅程流转记录"],["101","add","「当前周期与预警状态」卡：未触发待召回预警时，阶段右侧显示休眠会员 / 流失会员并标「未触发」；已触发时显示首先触达的两个预警指标（无购物 / 无登录天数）"],["102","add","「参与中的画布」chips 后有「随营销画布开发」虚线标识（开发标注，非本期范围）"],["105","add","会员旅程详情阶段条：主行程 7 站（潜客 → … → 高价值会员），「待召回阶段」组只含休眠会员 / 流失会员"],["106","add","会员旅程详情阶段条展示 9 个阶段全称，主行程 7 个芯片分两行（4 + 3）排布"],["200","opt","产品说明抽屉新增「本页改动」页签（位于「本页规则」与「页面改动」之间）：只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）——按变动区域分组列出区域名称、位置（页面区块 / 选择器）、改后逻辑要点与测试要点；未纳入 2.0 变动范围的页面显示空态提示；数据源 docs/_page_changes.json，随 _build_page_docs.py 重建注入各页 PD 数据（m 字段），页签计数为变动范围组数；变动组可附「完整逻辑说明」小节（spec，见第 206 条），供开发按完整逻辑重建"]],"m":[],"c":[{"v":"2.0.27","dt":"2026-12-18","t":"进行中画布可改除开始时间外全部内容并支持返回上一级配置；商品波段确认式编辑与删除二次确认；产品说明新增「本页改动」页签","it":[["ui","界面","产品说明抽屉 · 新增「本页改动」页签（本页变动范围 + 改后详细逻辑）","右下角【产品说明】抽屉只有「本页规则」与「页面改动」两个页签：本页规则是规则条文，页面改动是逐轮台账（改前 / 改后 / 为什么），开发与测试需跨多个轮次自行拼出本页最终逻辑；","页签顺序改为「本页规则 / 本页改动 / 页面改动」：新增「本页改动」页签按变动区域分组只展示本页 2.0 产生的变动范围（区域名称 + 位置）与变动后的详细逻辑要点 + 测试要点（供开发对照实现、测试编写用例）；未纳入 2.0 变动的页面显示空态；数据源 docs/_page_changes.json（12 页 34 组），随 _build_page_docs.py 注入 PD.m 字段；","开发与测试需要一页看清「本页改到哪些区域、改完后的完整逻辑是什么、怎么验」，逐轮台账不利于直接对照实现与写用例"]]},{"v":"2.0.0","dt":"2026-12-03","t":"2.0 基线建立","it":[["ui","界面","原型站 18 页（会员旅程 4 页 + 营销画布 11 页 + 会员标签 / 订单 / 销售线索 3 页）","页面右下角挂「规则速查」悬浮按钮与 171 条规则面板；底部有「原型工具」浮窗（可隐藏二期内容）；部分分析区块列为二期","三类元素全部移除，页面只剩界面本身；二期功能区块保留，不再加开发阶段标注（2.0.3 起以每页右下角【产品说明】只读抽屉替代，见 2.0.3）","2.0 的原型是「系统现状 + 待迭代界面」的干净基线，说明性内容外移到文档，避免把 1.0 的改造痕迹带进新一轮设计"]]}]};
+(function(){
+  var d = PD, dw = document.getElementById('pdDw'), mk = document.getElementById('pdMask'),
+      bd = document.getElementById('pdBd'), fab = document.getElementById('pdFab');
+  var KM = {add:'新增', opt:'优化', later:'待定'};
+  var TM = {ui:'界面', rule:'规则', fix:'修复', doc:'文档', data:'数据'};
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var nChg = d.c.reduce(function(a, x){ return a + x.it.length; }, 0);
+  document.getElementById('pdSub').textContent = d.n + ' · 2.0 基线 2026-12-03';
+  document.getElementById('pdC1').textContent = d.r.length;
+  document.getElementById('pdC2').textContent = nChg;
+  document.getElementById('pdC3').textContent = d.m.length;
+  document.getElementById('pdFabCt').textContent = d.r.length ? d.r.length : nChg;
+
+  function renderRules(){
+    if(!d.r.length){ return '<div class="pd-empty">本页未单独挂规则条目。<br>可切到「本页改动」看本页 2.0 的变动范围与改后逻辑，<br>或到完整规则清单按关键词检索。</div>'; }
+    var h = '<div class="pd-tip">编号与《现行规则清单》一致，只列与本页相关的条目。</div>';
+    d.r.forEach(function(x){
+      h += '<div class="pd-r"><span class="pd-no">' + x[0] + '</span><div class="pd-rt">'
+         + '<span class="pdk pdk-' + x[1] + '">' + (KM[x[1]] || x[1]) + '</span>' + esc(x[2]) + '</div></div>';
+    });
+    return h;
+  }
+  function renderPchg(){
+    if(!d.m || !d.m.length){ return '<div class="pd-empty">本页 2.0 暂无变动逻辑（未纳入 2.0 变动范围）。<br>可切到「页面改动」查看其它轮次记录。</div>'; }
+    var h = '<div class="pd-tip">只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）。</div>';
+    d.m.forEach(function(g, gi){
+      h += '<div class="pd-g"><div class="pd-gt"><span class="pdk pdk-opt">范围 ' + (gi + 1) + '</span>' + esc(g[0]) + '</div>';
+      if(g[1]) h += '<div class="pd-gs">位置：' + esc(g[1]) + '</div>';
+      h += '<ul class="pd-gl">' + (g[2] || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      if(g[4] && g[4].length){
+        h += '<div class="pd-spec"><div class="pd-spech">完整逻辑说明<span>供开发按此重新开发（数据口径 / 公式与阈值 / 展示与交互 / 边界处理）</span></div>';
+        g[4].forEach(function(sec){
+          h += '<div class="pd-sp"><div class="pd-sph">' + esc(sec.h) + '</div><ul class="pd-spl">'
+             + (sec.items || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+        });
+        h += '</div>';
+      }
+      if(g[3]) h += '<div class="pd-gtest"><b>测试要点</b>' + esc(g[3]) + '</div>';
+      h += '</div>';
+    });
+    return h;
+  }
+  function renderChg(){
+    if(!d.c.length){ return '<div class="pd-empty">本页在 2.0 暂无改动记录。</div>'; }
+    var h = '<div class="pd-tip">只列改动落点在本页的条目，按轮次倒序。</div>';
+    d.c.forEach(function(r){
+      h += '<div class="pd-v"><span class="v">v' + r.v + '</span><span class="d">' + r.dt + '</span>'
+         + '<span class="t">' + esc(r.t) + '</span></div>';
+      r.it.forEach(function(it){
+        h += '<div class="pd-c"><div class="pd-co"><span class="pdk pdk-' + it[0] + '">' + (TM[it[0]] || it[1]) + '</span>'
+           + esc(it[2]) + '</div>'
+           + '<div class="pd-l"><b>改前</b><span>' + esc(it[3]) + '</span></div>'
+           + '<div class="pd-l af"><b>改后</b><span>' + esc(it[4]) + '</span></div>'
+           + '<div class="pd-l wh"><b>为什么</b><span>' + esc(it[5]) + '</span></div></div>';
+      });
+    });
+    return h;
+  }
+  var cur = 'rule';
+  function paint(){
+    bd.innerHTML = cur === 'rule' ? renderRules() : (cur === 'pchg' ? renderPchg() : renderChg());
+    bd.scrollTop = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
+      b.classList.toggle('on', b.dataset.t === cur);
+    });
+  }
+  function open(t){
+    if(t) cur = t;
+    paint(); dw.classList.add('on'); mk.classList.add('on'); fab.classList.add('on');
+  }
+  function close(){ dw.classList.remove('on'); mk.classList.remove('on'); fab.classList.remove('on'); }
+  /* 胶囊可拖动：按住拖到任意位置（自动吸边留 6px），位置记在 localStorage，各页沿用；轻点仍是打开说明 */
+  var fabMoved = false;
+  (function(){
+    var KEY = 'pdFabPos_v1', dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    function place(x, y){
+      var w = fab.offsetWidth, h = fab.offsetHeight;
+      x = Math.max(6, Math.min(x, window.innerWidth - w - 6));
+      y = Math.max(6, Math.min(y, window.innerHeight - h - 6));
+      fab.style.left = x + 'px'; fab.style.top = y + 'px';
+      fab.style.right = 'auto'; fab.style.bottom = 'auto';
+    }
+    try{
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if(saved && typeof saved.x === 'number' && typeof saved.y === 'number'){
+        if(saved.vw === window.innerWidth && saved.vh === window.innerHeight) place(saved.x, saved.y);
+      }
+    }catch(e){}
+    window.addEventListener('resize', function(){
+      if(fab.style.left !== '') place(parseFloat(fab.style.left), parseFloat(fab.style.top));
+    });
+    fab.addEventListener('pointerdown', function(e){
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      var r = fab.getBoundingClientRect();
+      dragging = true; fabMoved = false; sx = e.clientX; sy = e.clientY;
+      ox = e.clientX - r.left; oy = e.clientY - r.top;
+      try{ fab.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    fab.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      if(!fabMoved && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 4) return;
+      if(!fabMoved) fab.classList.add('dragging');
+      fabMoved = true; e.preventDefault();
+      place(e.clientX - ox, e.clientY - oy);
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false; fab.classList.remove('dragging');
+      if(fabMoved){
+        try{ localStorage.setItem(KEY, JSON.stringify({ x: parseFloat(fab.style.left), y: parseFloat(fab.style.top), vw: window.innerWidth, vh: window.innerHeight })); }catch(err){}
+      }
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', endDrag);
+  })();
+  fab.addEventListener('click', function(){ if(fabMoved){ fabMoved = false; return; } dw.classList.contains('on') ? close() : open('rule'); });
+  fab.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open('rule'); } });
+  document.getElementById('pdX').addEventListener('click', close);
+  mk.addEventListener('click', close);
+  Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
+    b.addEventListener('click', function(){ cur = b.dataset.t; paint(); });
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+  paint();
+})();
+</script>
+<!-- PD_END -->
+</body>
+</html>

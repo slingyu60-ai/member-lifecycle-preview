@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员旅程 · 各阶段规则配置</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --orange-50:#FFF7ED; --orange-100:#FFEDD5; --orange-200:#FED7AA; --orange-300:#FDBA74;
+    --orange-500:#F97316; --orange-600:#FD9026; --orange-700:#D97706;
+    --grey-50:#F9FAFB; --grey-100:#F3F4F6; --grey-200:#E5E7EB; --grey-300:#D1D5DB;
+    --grey-400:#9CA3AF; --grey-500:#6B7280; --grey-600:#4B5563; --grey-900:#1F2937;
+    --green:#16A34A; --red:#DC2626; --blue:#2563EB; --cyan:#0E9F9F; --gold:#D97706;
+    --c-potential:#94A3B8; --c-new:#0EA5E9; --c-first:#14B8A6; --c-active:#10B981; --c-repeat:#3B82F6; --c-loyal:#8B5CF6;
+    --c-vip:#FD9026; --c-dormant:#B45309; --c-lost:#EF4444;
+  }
+  body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
+    background:#F4F5F7; color:var(--grey-900); font-size:14px; line-height:1.5; }
+  a { color:var(--orange-600); text-decoration:none; cursor:pointer; }
+
+  .topbar { height:44px; background:#2B2F36; display:flex; align-items:center; padding:0 16px 0 14px; gap:6px;
+    position:sticky; top:0; z-index:50; }
+  .brand { display:flex; align-items:center; gap:7px; color:#fff; font-size:15px; font-weight:600; padding-right:14px; }
+  .brand-logo{display:flex;align-items:center;flex:none;line-height:0;}
+  .mainnav { display:flex; align-items:center; gap:2px; flex:1; height:100%; overflow:hidden; }
+  .mainnav a { color:rgba(255,255,255,.72); font-size:13.5px; height:44px; display:inline-flex; align-items:center;
+    padding:0 12px; text-decoration:none; transition:.15s; }
+  .mainnav a:hover { color:#fff; }
+  .mainnav a.active { color:#fff; font-weight:600; background:rgba(255,255,255,.10); box-shadow:inset 0 -2px 0 #FD9026; }
+  .topright { display:flex; align-items:center; gap:16px; color:rgba(255,255,255,.78); font-size:13px; }
+
+  .wrap { display:flex; min-height:calc(100vh - 44px); }
+  /* ===== 左侧菜单（两列分组，与会员模块其它页面一致） ===== */
+  /* 左侧菜单：按参考图比例复刻（左内边距 23 / 两列 90+auto / 行高 38 / 标题浅灰 / 条目深灰 / 分隔线右通栏） */
+  .sidenav {
+    width: 220px; background: #FFFFFF; border-right: 1px solid #E5E7EB;
+    flex-shrink: 0; padding: 12px 0 26px 23px; overflow-y: auto;
+  }
+  .nav-group { padding-bottom: 9px; margin-bottom: 10px; border-bottom: 1px solid #EFF1F4; }
+  .nav-group:last-child { border-bottom: none; }
+  .nav-group-title {
+    display: flex; align-items: center; gap: 8px; padding: 20px 0 15px;
+    font-size: 14px; color: #9A9FA6; font-weight: 400; letter-spacing: .2px;
+  }
+  .nav-group-title .gi { width: 17px; height: 17px; color: #C6CCD4; display: inline-flex; align-items: center; }
+  .nav-grid { display: grid; grid-template-columns: 90px auto; }
+  .nav-item {
+    display: inline-flex; align-items: center; gap: 5px; padding: 11px 0;
+    color: #333333; font-size: 14px; cursor: pointer; line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .nav-item:hover { color: #FD9026; }
+  .nav-item.active { color: #FD9026; font-weight: 600; }
+  /* 阶段类型仅显示名称文字，不使用颜色背景块（2026-10-15） */
+  .kind-badge { font-size:9.5px; font-weight:500; padding:0; border-radius:0; letter-spacing:.2px; color:#6B7280; }
+  .type-plain { font-size:12px; font-weight:500; color:#6B7280; }
+  .kb-system, .kb-normal, .kb-recall { background:none; color:#6B7280; }
+
+  .main { flex:1; min-width:0; padding:20px 26px 48px; background:#F4F5F7; }
+  .page-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+  .page-title { font-size:19px; font-weight:700; }
+  .page-desc { font-size:13px; color:var(--grey-500); margin:8px 0 18px; }
+  .head-actions { display:flex; gap:8px; flex-shrink:0; }
+
+  .card { background:#fff; border:1px solid var(--grey-200); border-radius:10px; margin-bottom:14px; }
+  .card-head { padding:14px 20px; border-bottom:1px solid var(--grey-200); display:flex; align-items:center;
+    justify-content:space-between; gap:12px; }
+  .card-title { font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .card-body { padding:20px; }
+  .bar { width:4px; height:15px; border-radius:2px; background:var(--orange-500); display:inline-block; }
+
+  .stage-overview { display:flex; gap:16px; align-items:center; background:linear-gradient(135deg,#FFF7ED,#FFFDFB);
+    border:1px solid var(--orange-200); border-radius:10px; padding:16px 20px; margin-bottom:14px; }
+  .big-dot { width:46px; height:46px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; position:relative; overflow:hidden; }
+  .big-dot img { width:100%; height:100%; object-fit:cover; }
+  .big-dot.editable { cursor:pointer; }
+  .big-dot.editable .bd-edit {
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:3px;
+    background:rgba(17,24,39,.55); color:#fff; font-size:10.5px; font-weight:600; opacity:0; transition:.15s;
+  }
+  .big-dot.editable:hover .bd-edit { opacity:1; }
+  .bd-reset { cursor:pointer; }
+  .bd-reset:hover { color:var(--orange-700); border-color:var(--orange-300); }
+  .ov-text { flex:1; min-width:0; }
+  .ov-text h3 { font-size:17px; display:flex; align-items:center; gap:9px; }
+  .ov-text p { font-size:12.5px; color:var(--grey-600); margin-top:4px; }
+  .ov-stats { display:flex; gap:26px; flex-shrink:0; }
+  .ov-stat { text-align:center; }
+  .ov-stat .v { font-size:19px; font-weight:800; }
+  .ov-stat .l { font-size:11px; color:var(--grey-400); margin-top:2px; }
+
+  .cfg-row { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .cfg-row > label { font-size:13px; color:var(--grey-600); min-width:96px; text-align:right; }
+  .cfg-row input[type=text] { padding:7px 10px; border:1px solid var(--grey-300); border-radius:6px; font-size:13px;
+    width:260px; outline:none; }
+  .cfg-row input[type=text]:focus { border-color:var(--orange-500); }
+  .cfg-row input[type=text].need { border-color:#E9A9A2; background:#FEF7F6; }
+  .cfg-row .hint { font-size:12px; color:var(--grey-400); }
+  .color-wrap { display:flex; align-items:center; gap:8px; }
+  .color-wrap input[type=color] { width:38px; height:30px; padding:2px; border:1px solid var(--grey-300); border-radius:6px;
+    background:#fff; cursor:pointer; }
+  .color-code { font-size:12px; color:var(--grey-400); font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .ro-note { display:flex; align-items:center; gap:8px; background:#F7F9FC; border:1px dashed #D6DEE9; border-radius:8px;
+    padding:10px 13px; font-size:12.5px; color:#5A6675; margin-top:4px; }
+  .ro-note .ic { width:16px; height:16px; border-radius:50%; background:#8C9AAE; color:#fff; font-size:11px;
+    display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+  /* 条件积木：整体低饱和、以「柔和底色 + 彩色文字」区分分类，避免大面积高饱和色块 */
+  .cond-group { border:1px dashed #DDE3EB; border-radius:10px; padding:15px; background:#FBFCFD; }
+  .cond-group-head { display:flex; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+  /* AND / OR：分段控件（浅灰底 + 选中白底橙字），替代原来的整块实心橙 */
+  .logic-toggle { display:inline-flex; padding:2px; background:#EEF1F5; border-radius:8px; }
+  .logic-toggle button { border:none; background:transparent; padding:4px 16px; font-size:12px; cursor:pointer;
+    color:#6B7480; font-weight:600; border-radius:6px; transition:.15s; }
+  .logic-toggle button.on { background:#fff; color:var(--orange-600); box-shadow:0 1px 3px rgba(16,24,40,.10); }
+  .cond-lead { font-size:12.5px; color:#7A8698; }
+  .group-op { font-size:12px; color:#98A1AE; font-weight:600; margin:12px 0 8px; }
+  .group-op .cond-count { margin-left:8px; font-weight:400; color:#B4BBC6; }
+  .cond-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:nowrap;
+    width:max-content; max-width:100%; }
+  .cond-row select, .cond-row input { height:32px; padding:0 10px; border:1px solid #E3E8EF; border-radius:8px;
+    font-size:12.5px; color:#39414D; outline:none; background:#fff; transition:.15s; font-family:inherit; }
+  .cond-row select:focus, .cond-row input:focus { border-color:#F0B27C; box-shadow:0 0 0 3px rgba(253,144,38,.10); }
+  /* 2026-10-20（r66）字段口径提示 */
+  .cond-row .sig-tip { position:relative; flex:none; width:15px; height:15px; border-radius:50%; background:#F1F3F6;
+    color:#8A94A3; font-size:10px; display:inline-flex; align-items:center; justify-content:center; cursor:help; }
+  .cond-row .sig-tip:hover, .cond-row .sig-tip:focus { background:#FD9026; color:#fff; outline:none; }
+  .cond-row .sig-tip > span { position:absolute; bottom:23px; left:50%; transform:translateX(-50%); width:302px;
+    background:#2B2F36; color:#fff; font-size:11.5px; line-height:1.75; padding:9px 11px; border-radius:6px;
+    opacity:0; visibility:hidden; transition:.14s; z-index:70; font-weight:400; text-align:left; white-space:normal; }
+  .cond-row .sig-tip > span b { color:#FDBA74; font-weight:600; }
+  .cond-row .sig-tip:hover > span, .cond-row .sig-tip:focus > span { opacity:1; visibility:visible; }
+  /* 条件分类：柔和底 + 彩色字（替代原来的实色填充 + 白字） */
+  .cond-cat { font-weight:600 !important; border:1px solid !important; padding-right:26px !important;
+    appearance:none; -webkit-appearance:none; background-repeat:no-repeat; background-position:right 8px center;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%239AA3AF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
+  .cond-cat.cat0 { background-color:#E9F6F7; border-color:#BFE3E6 !important; color:#0E7490; }
+  .cond-cat.cat1 { background-color:#EEF2F7; border-color:#D7DFE9 !important; color:#475569; }
+  .cond-cat.cat2 { background-color:#FDECEC; border-color:#F6CFCB !important; color:#C62A1F; }
+  .cond-cat.cat3 { background-color:#FFF3E8; border-color:#FAD9B4 !important; color:#D97706; }
+  .cond-cat.cat4 { background-color:#FFF1E6; border-color:#F7D4B4 !important; color:#B45309; }
+  .cond-cat.cat5 { background-color:#F3EEFF; border-color:#DCD1FA !important; color:#6D28D9; }
+  .cond-val { width:104px; }
+  /* 无后缀条件：无需比较符与取值，用一枚标签替代两列 */
+  .cond-ns { flex:none; height:26px; line-height:24px; padding:0 10px; border-radius:6px; font-size:12px;
+    color:#B45309; background:#FFF1E6; border:1px solid #F7D4B4; }
+  .cond-del { width:28px; height:28px; border:1px solid transparent; background:transparent; border-radius:7px;
+    cursor:pointer; color:#B4BBC6; font-size:13px; flex-shrink:0; transition:.15s; }
+  .cond-del:hover { border-color:#F6CFCB; background:#FDECEC; color:var(--red); }
+  /* 提醒阈值：紧跟在该条件的取值之后（原先 margin-left:auto 会把它推到整行最右侧，与条件脱节） */
+  .remind-cell { display:flex; align-items:center; gap:8px; flex-shrink:0;
+    margin-left:6px; padding-left:10px; border-left:1px dashed #DFE5EC; }
+  .remind-cell label { font-size:12px; color:#98A1AE; white-space:nowrap; }
+  .remind-cell input { width:96px; }
+  .cond-add { border:1px dashed var(--orange-300); background:#FFF9F3; color:var(--orange-700); border-radius:8px;
+    padding:7px 14px; font-size:12.5px; cursor:pointer; font-weight:600; margin-top:6px; font-family:inherit; }
+  .cond-add:hover { background:var(--orange-50); border-color:var(--orange-500); }
+  .remind-tip { font-size:12px; color:#98A1AE; max-width:520px; line-height:1.6; }
+  /* 2026-10-19（r59）进阶性说明：普通阶段卡片头部 */
+  /* 重复条件：标红提示 */
+  /* 取值未填：标红 + 角标提醒 */
+  .cond-row.blank { position:relative; }
+  .cond-row.blank .cond-val { border-color:#E9A9A2 !important; background:#FEF7F6 !important; }
+  /* 取值未填：行尾给一个可点击定位的角标（行内元素，位置稳定且可断言） */
+  .row-flag { flex:none; font-size:10px; color:#C62A1F; background:#FDECEC; border:1px solid #F6CFCB;
+    border-radius:8px; padding:0 6px; line-height:15px; white-space:nowrap; }
+  .cond-row.dup { position:relative; }
+  .cond-row.dup .cond-sig, .cond-row.dup .cond-val { border-color:#E9A9A2 !important; background:#FEF7F6 !important; }
+  .cond-row.dup::after {
+    content:'重复条件'; position:absolute; right:36px; top:-7px; font-size:10px; color:#C62A1F;
+    background:#FDECEC; border:1px solid #F6CFCB; border-radius:8px; padding:0 6px; line-height:15px;
+  }
+  .cond-empty { border:1px dashed #DDE3EB; border-radius:10px; padding:22px; text-align:center;
+    background:#FBFCFD; color:#98A1AE; font-size:13px; }
+
+  .period-block { margin-top:16px; padding-top:14px; border-top:1px dashed #E9EDF2; }
+  .period-head { font-size:13.5px; font-weight:700; color:var(--grey-900); margin:0 0 10px; }
+  .period-tip { font-size:12px; color:#98A1AE; margin-left:4px; }
+  .period-body { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--grey-600); flex-wrap:wrap; }
+  .period-body input { padding:7px 10px; border:1px solid var(--grey-300); border-radius:6px; font-size:13px;
+    width:180px; outline:none; }
+  .period-body input:focus { border-color:var(--orange-500); }
+
+  .ro-enter { font-size:15px; color:var(--grey-900); line-height:1.9; padding:4px 2px; }
+  .ro-enter .re-lead { margin:0 0 12px; font-size:14.5px; line-height:1.9; }
+  .re-sub { font-size:13px; font-weight:700; color:var(--grey-900); margin:0 0 8px; }
+  .re-list { margin:0 0 14px; padding:0; list-style:none; }
+  .re-list li { font-size:13px; color:var(--grey-600); line-height:1.85; padding-left:15px; position:relative; }
+  .re-list li::before { content:''; position:absolute; left:2px; top:10px; width:5px; height:5px;
+    border-radius:50%; background:#FB923C; }
+  .re-list li b { color:var(--grey-900); font-weight:600; margin-right:8px; }
+  .re-note { font-size:12px; color:#98A1AE; line-height:1.9; background:#F7F9FC;
+    border:1px dashed #D6DEE9; border-radius:8px; padding:9px 12px; }
+
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:7px 16px; border-radius:6px; font-size:13px;
+    cursor:pointer; border:1px solid transparent; transition:.15s; font-family:inherit; }
+  .btn-primary { background:var(--orange-600); color:#fff; }
+  .btn-primary:hover { background:var(--orange-700); }
+  .btn-primary[disabled] { background:#E5E7EB; color:#9CA3AF; cursor:not-allowed; }
+  .btn-default { background:#fff; border-color:var(--grey-300); color:var(--grey-600); }
+  .btn-default:hover { border-color:var(--orange-500); color:var(--orange-700); }
+  .btn-default[disabled] { color:#C4CAD2; cursor:not-allowed; border-color:var(--grey-200); }
+
+  .tag { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:4px; font-size:12px; font-weight:600; }
+  .tag-outline { background:#fff; border:1px solid var(--grey-300); color:var(--grey-600); font-weight:500; }
+  .tag-active { background:#DCFCE7; color:var(--green); }
+  .tag-draft { background:var(--grey-100); color:var(--grey-500); }
+  .tag-off { background:#F1F4F8; color:#7A8698; }
+  .tag-sys { background:#EEF2F6; color:#7A8698; }
+
+  .footer-bar { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--grey-200);
+    padding:13px 26px; display:flex; align-items:center; justify-content:space-between; margin:0 -26px -48px; }
+  .footer-bar .note { font-size:12px; color:var(--grey-400); }
+
+  /* ===== 保存二次确认 ===== */
+  .cf-mask { position: fixed; inset: 0; background: rgba(17,24,39,.45); display: none;
+    align-items: center; justify-content: center; z-index: 100; }
+  .cf-mask.show { display: flex; }
+  .cf-box { width: 540px; max-width: 94vw; background: #fff; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 18px 48px rgba(16,24,40,.24); }
+  .cf-head { display: flex; align-items: center; gap: 9px; padding: 16px 20px;
+    border-bottom: 1px solid var(--grey-200); }
+  .cf-head .cf-ic { width: 20px; height: 20px; border-radius: 50%; background: var(--orange-50);
+    border: 1px solid var(--orange-300); color: var(--orange-600); font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .cf-head .cf-t { font-size: 15px; font-weight: 700; }
+  .cf-head .sp { flex: 1; }
+  .cf-head .cf-x { color: #B4BBC6; cursor: pointer; font-size: 15px; }
+  .cf-head .cf-x:hover { color: var(--grey-600); }
+  .cf-body { padding: 16px 20px 6px; }
+  .cf-row { display: flex; gap: 12px; font-size: 13px; line-height: 2; }
+  .cf-row .k { width: 84px; text-align: right; color: var(--grey-400); flex: none; }
+  .cf-row .v { color: var(--grey-900); flex: 1; min-width: 0; word-break: break-all; }
+  .cf-row .v .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+    margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.06); }
+  .cf-note { margin: 12px 0 4px; font-size: 12.5px; color: #8A6A3C; line-height: 1.8;
+    background: #FFF9F4; border: 1px dashed #FBD8AE; border-radius: 8px; padding: 9px 12px; }
+  .cf-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px;
+    border-top: 1px solid var(--grey-200); background: #fff; }
+
+  /* 阶段类型：创建时确定，编辑页只读展示（2026-10-19 r53） */
+  .type-fixed { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+  .type-fixed b { font-size: 13px; color: var(--grey-800, #1F2937); font-weight: 600; }
+  .type-fixed-note { font-size: 12px; color: var(--grey-400, #9CA3AF); }
+
+  .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:rgba(31,41,55,.92); color:#fff;
+    padding:10px 18px; border-radius:8px; font-size:13px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:120; }
+  .toast.show { opacity:1; }
+
+  /* ===== 条件组宽度收敛 + 提醒阈值右对齐（既对齐成一列，又不会离条件太远） ===== */
+  .cond-group { max-width: 880px; }
+  .cond-sig { width: 190px; }
+  .logic-help { display: flex; flex-direction: column; gap: 3px; margin: 0 0 12px; }
+  .logic-help .lh { font-size: 12px; color: #A3ABB8; line-height: 1.7; }
+  .logic-help .lh b { font-weight: 700; }
+  .logic-help .lh.on { color: #D97706; }
+  .logic-help .lh.on b { color: #FD9026; }
+
+  /* ===== 统计周期（永久 / 自然年 / 自然月 / 指定天数） ===== */
+  .period-body select { min-width: 112px; padding: 7px 28px 7px 10px; border: 1px solid var(--grey-300); border-radius: 6px; font-size: 13px;
+    color: var(--grey-600); background-color: #fff; outline: none; font-family: inherit;
+    appearance: none; -webkit-appearance: none; background-repeat: no-repeat; background-position: right 9px center;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%239AA3AF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
+  .period-body select:focus { border-color: var(--orange-500); }
+  .period-hint { font-size: 12.5px; color: #98A1AE; }
+
+  /* ===== 系统阶段：进入条件备注 + 跳转会员标签 ===== */
+  .sys-tag-note { margin-top: 12px; font-size: 12.5px; color: #8A94A3; line-height: 1.9;
+    background: #FFF9F4; border: 1px dashed #FBD8AE; border-radius: 8px; padding: 9px 12px; }
+  .sys-tag-note b { color: var(--grey-600); }
+  .sys-tag-note a { color: var(--orange-600); font-weight: 600; margin-left: 8px; }
+
+  /* ===== 选择图片弹窗 ===== */
+  .pk-mask { position: fixed; inset: 0; background: rgba(17,24,39,.45); display: none;
+    align-items: center; justify-content: center; z-index: 200; }
+  .pk-mask.show { display: flex; }
+  .pk-box { width: 940px; max-width: 96vw; height: 604px; max-height: 92vh; background: #fff; border-radius: 10px;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 48px rgba(16,24,40,.24); }
+  .pk-head { height: 54px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px; border-bottom: 1px solid var(--grey-200); font-size: 14.5px; font-weight: 600; color: var(--grey-900); }
+  .pk-close { cursor: pointer; color: #B4BBC6; font-size: 15px; }
+  .pk-close:hover { color: var(--grey-600); }
+  .pk-body { flex: 1; display: flex; min-height: 0; }
+  .pk-side { width: 188px; flex: none; border-right: 1px solid var(--grey-200); display: flex; flex-direction: column; min-height: 0; }
+  .pk-searchwrap, .pk-topsearch { padding: 12px 14px; }
+  .pk-search { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px;
+    border: 1px solid var(--grey-300); border-radius: 6px; background: #fff; }
+  .pk-search input { border: none; outline: none; width: 100%; font-size: 12.5px; color: var(--grey-600); font-family: inherit; }
+  .pk-search input::placeholder { color: #B4BBC6; }
+  .pk-search .pk-ic { color: #B4BBC6; line-height: 0; flex: none; }
+  .pk-topsearch .pk-search { width: 300px; }
+  .pk-folders { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+  .pk-folder { display: flex; align-items: center; gap: 6px; padding: 7px 6px; border-radius: 6px;
+    cursor: pointer; font-size: 12.5px; color: var(--grey-600); }
+  .pk-folder:hover { background: var(--grey-50); }
+  .pk-folder.on { background: #FFF1E3; color: var(--orange-700); font-weight: 600; }
+  .pk-folder .car { width: 9px; flex: none; text-align: center; color: #C4CAD2; font-size: 9px; }
+  .pk-folder .fld { line-height: 0; color: #F59E0B; flex: none; }
+  .pk-upload { flex: none; padding: 12px 14px; border-top: 1px solid var(--grey-200); }
+  .pk-upload .btn { width: 100%; justify-content: center; }
+  .pk-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .pk-grid { flex: 1; overflow-y: auto; padding: 2px 16px 10px; display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 12px; align-content: start; }
+  .pk-item { cursor: pointer; }
+  .pk-thumb { height: 96px; border: 1px solid var(--grey-200); border-radius: 6px; overflow: hidden;
+    background: #F7F8FA; position: relative; display: flex; align-items: center; justify-content: center; }
+  .pk-thumb svg, .pk-thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .pk-item:hover .pk-thumb { border-color: var(--orange-300); }
+  .pk-item.on .pk-thumb { border: 2px solid var(--orange-600); box-shadow: 0 0 0 3px rgba(253,144,38,.12); }
+  .pk-item.on .pk-thumb::after { content: '✓'; position: absolute; right: 3px; bottom: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--orange-600); color: #fff; font-size: 11px;
+    display: flex; align-items: center; justify-content: center; }
+  .pk-noview { font-size: 11.5px; color: #B4BBC6; }
+  .pk-name { font-size: 11.5px; color: var(--grey-600); margin-top: 6px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  .pk-size { font-size: 11px; color: #B4BBC6; margin-top: 2px; }
+  .pk-page { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 16px; border-top: 1px solid var(--grey-200); font-size: 12.5px; color: var(--grey-500); }
+  .pk-page .pg { min-width: 28px; height: 28px; padding: 0 6px; border-radius: 6px; background: #F4F5F7;
+    color: var(--grey-600); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12.5px; }
+  .pk-page .pg.on { background: var(--orange-600); color: #fff; font-weight: 700; }
+  .pk-page .pg.dis { background: #FAFBFC; color: #D1D5DB; cursor: not-allowed; }
+  .pk-page .pk-total { margin-right: 6px; }
+  .pk-page select, .pk-page input { height: 28px; border: 1px solid var(--grey-300); border-radius: 6px;
+    font-size: 12.5px; color: var(--grey-500); font-family: inherit; padding: 0 6px; outline: none; background: #fff; }
+  .pk-page input { width: 44px; text-align: center; }
+  .pk-foot { flex: none; height: 62px; display: flex; align-items: center; justify-content: flex-end;
+    gap: 10px; padding: 0 18px; border-top: 1px solid var(--grey-200); }
+
+  /* ===== 全局顶栏（与会员模块其它页面一致） ===== */
+  .globalbar { height: 44px; background: #2B2F36; display: flex; align-items: center;
+    padding: 0 16px 0 14px; gap: 6px; position: sticky; top: 0; z-index: 60; }
+  .gb-brand { display: flex; align-items: center; gap: 7px; color: #fff; font-size: 15px;
+    font-weight: 600; letter-spacing: .2px; padding-right: 14px; }
+  .gb-dot { width: 16px; height: 16px; border-radius: 50%;
+    background: conic-gradient(from 210deg,#FD9026,#FFD08A 45%,#FD9026);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.16); }
+  .gb-nav { display: flex; align-items: center; gap: 2px; flex: 1; height: 100%; overflow: hidden; }
+  .gb-nav a { color: #CFD3DA; font-size: 13px; height: 44px;
+    display: inline-flex; align-items: center; padding: 0 13px; text-decoration: none;
+    transition: .15s; position: relative; }
+  .gb-nav a:hover { color: #fff; }
+  .gb-nav a.active { color: #fff; font-weight: 600; }
+  .gb-nav a.active::after { content: ""; position: absolute; left: 13px; right: 13px; bottom: 0;
+    height: 2px; background: #FD9026; border-radius: 2px; }
+  .gb-right { display: flex; align-items: center; gap: 16px; flex: none; }
+  .gb-assist { display: flex; align-items: center; gap: 6px; color: #E7E9ED; font-size: 13px; }
+  .gb-assist .ico { width: 20px; height: 20px; border-radius: 50%; background: #FD9026;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .gb-user { display: flex; align-items: center; gap: 8px; }
+  .gb-uname { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .gb-uname b { color: #fff; font-weight: 500; }
+  .gb-uname span { color: #9AA3AF; font-size: 12px; }
+  .gb-avatar { width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(180deg,#FFB067,#F0781A);
+    display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+</style>
+
+</head>
+<body>
+
+<header class="globalbar">
+  <div class="gb-brand"><span class="gb-dot"></span>晓柚ROS</div>
+  <nav class="gb-nav">
+    <a href="javascript:;">首页</a>
+    <a href="marketing-canvas-list.html">营销</a>
+    <a href="goods-edit.html">商城</a>
+    <a href="order-detail.html">订单</a>
+    <a href="member-lifecycle-ops.html" class="active">会员</a>
+    <a href="sales-lead.html">导购</a>
+    <a href="javascript:;">数据</a>
+    <a href="javascript:;">分账</a>
+    <a href="javascript:;">财务</a>
+    <a href="javascript:;">设置</a>
+  </nav>
+  <div class="gb-right">
+    <div class="gb-assist">
+      <span class="ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M9.3 9.2a2.9 2.9 0 0 1 5.6.9c0 1.9-2.8 2.3-2.8 4.1"/><circle cx="12" cy="17.9" r="1.15" fill="#fff" stroke="none"/></svg></span>
+      帮助中心
+    </div>
+    <div class="gb-user">
+      <span class="gb-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20"/></svg>
+      </span>
+      <span class="gb-uname"><b>超级管理员</b><span>，捷橙信息</span><span style="font-size:9px">▾</span></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- ===== 左侧菜单（与会员模块其它页面一致） ===== -->
+  <aside class="sidenav">
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.4"/><path d="M5.2 20c1.3-3.4 3.8-5 6.8-5s5.5 1.6 6.8 5"/></svg></span>会员管理</div>
+    <div class="nav-grid">
+      <div class="nav-item" onclick="location.href='member-lifecycle-embedded.html'" style="cursor:pointer">会员列表</div>
+      <div class="nav-item" onclick="location.href='member-tag.html'" style="cursor:pointer">会员标签</div>
+      <div class="nav-item">会员信息变更</div>
+      <div class="nav-item active" onclick="location.href='member-lifecycle-ops.html'" style="cursor:pointer">会员旅程</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15v-3a7.5 7.5 0 0 1 15 0v3"/><path d="M4.5 13.5h1.8a1.4 1.4 0 0 1 1.4 1.4v2.4a1.4 1.4 0 0 1-1.4 1.4H5.6a1.1 1.1 0 0 1-1.1-1.1v-4.1z"/><path d="M19.5 13.5h-1.8a1.4 1.4 0 0 0-1.4 1.4v2.4a1.4 1.4 0 0 0 1.4 1.4h.7a1.1 1.1 0 0 0 1.1-1.1v-4.1z"/></svg></span>客服管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">会员消息处理</div>
+      <div class="nav-item">智能回复</div>
+      <div class="nav-item">消息监控中心</div>
+      <div class="nav-item">总部客服</div>
+      <div class="nav-item">常用语设置</div>
+      <div class="nav-item">表情包管理</div>
+      <div class="nav-item">基础设置</div>
+      <div class="nav-item">投诉与建议</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l7.6 6.4-7.6 11.2L4.4 9.6 12 3.2z"/><path d="M4.4 9.6h15.2M12 3.2l-3 6.4 3 11.2 3-11.2-3-6.4z"/></svg></span>权益管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">会员等级</div>
+      <div class="nav-item">升降级设置</div>
+      <div class="nav-item">开卡设置</div>
+      <div class="nav-item">会员特权</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="18" height="13" rx="2.4"/><path d="M3 10.5h18M16.5 15h2"/></svg></span>资产管理</div>
+    <div class="nav-grid">
+      <div class="nav-item">积分管理</div>
+      <div class="nav-item">线上储值管理</div>
+      <div class="nav-item">线下储值管理</div>
+      <div class="nav-item">返利管理</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-title"><span class="gi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5l-8.4 8.4a2 2 0 0 1-2.8 0l-2.2-2.2a2 2 0 0 1 0-2.8l8.4-8.4z"/><path d="M14.7 6.3l3-3 3 3-3 3"/></svg></span>辅助工具</div>
+    <div class="nav-grid">
+      <div class="nav-item">智能营销</div>
+      <div class="nav-item">访客清单</div>
+      <div class="nav-item">二维码</div>
+      <div class="nav-item" onclick="location.href='sales-lead.html'" style="cursor:pointer">销售线索</div>
+    </div>
+  </div>
+</aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div><div class="page-title" id="pageTitle">阶段规则配置</div></div>
+      <div class="head-actions">
+      </div>
+    </div>
+    <div class="page-desc" id="pageDesc"></div>
+
+    <div id="panel"></div>
+
+    <div class="footer-bar">
+      <span class="note" id="footNote"></span>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-default" id="btnCancel">取消</button>
+        <button class="btn btn-primary" id="btnSave">保存配置</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<input type="file" id="iconFile" accept="image/*" style="display:none;">
+
+<!-- 保存配置：二次确认 -->
+<div class="cf-mask" id="cfMask">
+  <div class="cf-box">
+    <div class="cf-head"><span class="cf-ic">?</span><span class="cf-t" id="cfTitle">确认保存该阶段的配置？</span>
+      <span class="sp"></span><span class="cf-x" onclick="closeSaveConfirm()">✕</span></div>
+    <div class="cf-body" id="cfBody"></div>
+    <div class="cf-foot">
+      <button class="btn btn-default" onclick="closeSaveConfirm()">取消</button>
+      <button class="btn btn-primary" id="cfOk">确认保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 选择图片弹窗 -->
+<div class="pk-mask" id="pkMask">
+  <div class="pk-box">
+    <div class="pk-head"><span>选择图片</span><span class="pk-close" onclick="closePicker()">✕</span></div>
+    <div class="pk-body">
+      <div class="pk-side">
+        <div class="pk-searchwrap">
+          <div class="pk-search">
+            <input id="pkFolderSearch" placeholder="输入文件夹名">
+            <span class="pk-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
+          </div>
+        </div>
+        <div class="pk-folders" id="pkFolders"></div>
+        <div class="pk-upload"><button class="btn btn-default" onclick="pickIcon(current)">本地上传</button></div>
+      </div>
+      <div class="pk-main">
+        <div class="pk-topsearch">
+          <div class="pk-search">
+            <input id="pkImgSearch" placeholder="请输入图片名称">
+            <span class="pk-ic"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>
+          </div>
+        </div>
+        <div class="pk-grid" id="pkGrid"></div>
+        <div class="pk-page" id="pkPage"></div>
+      </div>
+    </div>
+    <div class="pk-foot">
+      <button class="btn btn-default" onclick="closePicker()">取消</button>
+      <button class="btn btn-primary" id="pkOk" onclick="confirmPicker()">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== 图标 ===================== */
+const ICONS = {
+  eye:  '<path d="M2.6 12S6.2 6.2 12 6.2 21.4 12 21.4 12 17.8 17.8 12 17.8 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="2.7"/>',
+  user: '<circle cx="12" cy="8.2" r="3.5"/><path d="M5 20c1.3-3.4 3.9-5.1 7-5.1s5.7 1.7 7 5.1"/>',
+  bolt: '<path d="M13.4 2.8 5.2 13.4h5.3L10.4 21.2 18.6 10.6h-5.3l.1-7.8Z"/>',
+  crown:'<path d="M3 8.4l4.1 2.9L12 5.3l4.9 6 4.1-2.9-1.9 11.3H4.9L3 8.4Z"/>',
+  moon: '<path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.7 8.7 0 1 0 10.8 10.8Z"/>',
+  heart:'<path d="M12 20.4 4.6 13a4.55 4.55 0 0 1 6.4-6.4l1 1 1-1A4.55 4.55 0 0 1 19.4 13L12 20.4Z"/>',
+  repeat:'<path d="M4.6 9.6A7.5 7.5 0 0 1 17.8 6.4"/><path d="M18.4 3.2v3.4h-3.4"/><path d="M19.4 14.4A7.5 7.5 0 0 1 6.2 17.6"/><path d="M5.6 20.8v-3.4h3.4"/>',
+  medal: '<path d="M8.4 3.4 6.4 9.8M15.6 3.4l2 6.4"/><circle cx="12" cy="14.6" r="5.2"/><path d="M12 12.1l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3 1-2.1Z"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+  bag:  '<path d="M5.6 8.4h12.8l-1.1 12.1H6.7L5.6 8.4Z"/><path d="M8.8 8.4V6.9a3.2 3.2 0 0 1 6.4 0v1.5"/>',
+  star: '<path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.8L12 3.6Z"/>',
+};
+const svgIcon = (k, size) => '<svg width="' + (size || 22) + '" height="' + (size || 22) + '" viewBox="0 0 24 24" fill="none"'
+  + ' stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[k] || ICONS.star) + '</svg>';
+
+/* ===================== 阶段数据 =====================
+   kind：system 系统固定（不可配置） / normal 普通阶段 / recall 待召回阶段 */
+const CAT_COLOR = { 互动:'#0E9F9F', 交易:'#6B7280', 风险:'#DC2626', 事件:'#F97316', 关系:'#FF6A00', 社交:'#8B5CF6' };
+const ALL_CATS = ['互动','交易','风险','事件','关系','社交'];
+/* 各分类下的可选字段（不同分类的条件内容不同）
+   2026-10-19（r53）移除：互动·内容分享次数 / 交易·近90天消费金额、近30天消费次数 /
+   风险·投诉次数、账户异常登录 / 事件·生日月、完成实名认证 / 关系·近90天带新人数
+   2026-10-19（r58）再移除：互动·近30天登录天数（登录天数不等于活跃，且与风险·无登录天数重复）
+   2026-10-20（r66）再移除：交易·近30天退单次数（与退单次数重复，近 30 天口径可由「退单次数 + 统计周期」表达）/
+   社交·回复企微消息（导购回复行为无法稳定归因到会员，数据不可用）；「添加企微（个）」改名为「添加企微成员（个）」
+   2026-10-28（r89）再移除：事件·分销行为（默认规则已不考核，字段不再出现在条件配置中） */
+const CAT_FIELDS = {
+  互动: ['浏览商品详情页次数','加购商品数量','小程序登录次数','活动参与次数'],
+  交易: ['订单数','客单价','累计消费金额','首单消费','退单次数','退单金额'],
+  风险: ['取消公众号关注','无登录天数','无消费行为天数'],
+  事件: ['完成注册','领取优惠券'],
+  关系: ['关联导购归属','关联店铺归属','变更店铺归属','变更导购归属'],
+  社交: ['添加企微成员（个）','分享内容次数'],
+};
+/* 无后缀条件：只需选择行为本身，命中即生效，不需要比较符与取值 */
+const NO_SUFFIX = ['关联导购归属','关联店铺归属','变更店铺归属','变更导购归属',
+                   '取消公众号关注','完成注册'];
+/* 纯行为型条件：连「提醒阈值」也不需要配置（行为本身即终态信号，无程度可分） */
+const NO_REMIND = ['取消公众号关注','完成注册'];
+const isNoSuffix = sig => NO_SUFFIX.indexOf(sig) > -1;
+const isNoRemind = sig => NO_REMIND.indexOf(sig) > -1;
+/* 2026-10-20（r66）：字段口径。字段旁的「?」悬停可见，同一份口径写入后端字段字典。
+   仅对有歧义的字段给口径，未列出的字段按字面含义统计。 */
+const FIELD_TIPS = {
+  '小程序登录次数': '按天去重：同一天多次登录只计 1 次，指标值 = 统计周期内有登录的天数。',
+  '活动参与次数': '仅统计<b>商城营销中的商城玩法活动</b>（限时折扣、满减满折、满赠、N 元任选、搭配宝、积分商城、秒杀、支付营销、礼品卡、弹窗广告、第 X 件 X 元、幸运福袋、商家运费险、定金膨胀、固定搭配、加价购、抽奖活动等）；短信、企微、线下门店活动不计入。',
+  '分享内容次数': '仅统计<b>小程序内</b>的分享行为（分享给好友 / 群 / 朋友圈）；按天去重，同一天多次分享只计 1 次，指标值 = 统计周期内有分享的天数。',
+  '添加企微成员（个）': '统计周期内成功添加为企微好友的会员<b>去重人数</b>；同一会员重复添加只计 1 人。'
+};
+const fieldsOf = cat => CAT_FIELDS[cat] || [];
+const ALL_SIGS = Object.keys(CAT_FIELDS).reduce((a, k) => a.concat(CAT_FIELDS[k]), []);
+/* 2026-10-19（r57）：比较符精简为 ≥ / ≤ / = —— 去掉 ＞、＜ 与 ≠ */
+const OPS = ['≥','≤','='];
+
+const STAGES = [
+  {
+    key:'potential', name:'潜客', color:'#94A3B8', icon:'eye', count:'21,304', state:'on', kind:'system',
+    colorHex:'#94A3B8',
+    enterText:`<p class="re-lead"><b>销售线索中未进行注册的用户</b>；系统按【销售线索】的线索行为定义规则产生线索并写入本阶段，无需人工配置。</p>
+      <div class="re-note">· 已完成注册的会员不会再进入本阶段，注册成功后自动流转至「新注册会员」。<br>· 本阶段由系统固定写入：进入条件、阶段类型与流转规则不可修改，仅可调整展示颜色，且不参与阶段排序与启停。</div>`,
+    sysNote:'该阶段由系统固定写入：进入条件、阶段类型与流转规则均不可修改，仅可调整展示颜色。'
+  },
+  {
+    key:'newreg', name:'新注册会员', color:'#0EA5E9', icon:'user', count:'8,762', state:'on', kind:'system',
+    colorHex:'#0EA5E9',
+    enterText:`<p class="re-lead">在小程序 / 公众号完成注册并成功验证手机号的会员，注册成功时由系统实时写入本阶段，是生命周期计费与孵化的正式起点。</p>
+      <div class="re-sub">进入条件：</div>
+      <ul class="re-list">
+        <li><b>完成注册</b>授权注册成为品牌会员</li>
+        <li><b>手机号验证</b>完成手机号绑定或一键登录授权</li>
+      </ul>
+      <div class="re-note">· 首笔订单<b>完结</b>后流转至「首消会员」。<br>· 会员旅程<b>只有进入条件、没有退出条件</b> —— 注册后不会因「30 天无消费 / 无互动」退出，只有命中其他阶段进入门槛时才被动流转；本阶段人数<b>始终计入</b>已注册且尚未流转的会员，不设时间窗口。</div>`,
+    sysNote:'该阶段由系统固定写入：注册成功即写入本阶段，进入条件与阶段类型不可修改，仅可调整展示颜色。'
+  },
+  {
+    key:'first', name:'首消会员', color:'#14B8A6', icon:'bag', count:'9,860', state:'on', kind:'system',
+    colorHex:'#14B8A6',
+    enterText:`<p class="re-lead">已完成注册、且首笔订单<b>完结（交易完成）</b>的会员；首笔订单完结时由系统写入本阶段，标志着会员完成从「注册」到「消费」的关键转化。</p>
+      <div class="re-sub">进入条件：</div>
+      <ul class="re-list">
+        <li><b>完成注册</b>已是注册会员（来自「新注册会员」阶段）</li>
+        <li><b>首次消费</b>首笔订单完结（交易完成）；全额退款后回冲、储值充值不计入</li>
+      </ul>
+      <div class="re-note">· 满足「活跃会员」进入条件后流转至「活跃会员」。<br>· 会员旅程<b>只有进入条件、没有退出条件</b> —— 首消后不会因「30 天无互动」退出，只有命中其他阶段进入门槛时才被动流转。<br>· 本阶段由系统固定写入：进入条件、阶段类型与流转规则不可修改，仅可调整展示颜色，且不参与阶段排序与启停。</div>`,
+    sysNote:'该阶段由系统固定写入：首笔订单完结即写入本阶段，进入条件与阶段类型不可修改，仅可调整展示颜色。'
+  },
+  /* 2026-10-22（r71）：普通阶段按 RFM 四层客户模型重建 ——
+     一般价值客户 = 活跃会员、重要保持客户 = 复购会员、重要发展客户 = 忠诚会员、重要价值客户 = 高价值会员；
+     F（消费频次）用「订单数」、M（消费金额）用「客单价 + 累计消费金额」表达、逐级递增；
+     R（最近消费）的衰减由待召回阶段承接（普通阶段只有进入条件、没有退出条件）。 */
+  {
+    key:'active', name:'活跃会员', color:'#10B981', icon:'bolt', count:'19,540', state:'on', kind:'normal',
+    /* 一般价值客户：R 近 / F 低 / M 低 —— 有互动、有首单，价值待培育
+       2026-10-22（r71b）：取值对齐「潜力客户（白银）」下限 —— 客单价 500 ~ 799、累计 1,000 ~ 4,999、1-2 次/年 */
+    colorHex:'#10B981', period:'30', logic:'AND', periodType:'days',
+    enter:[
+      { cat:'交易', sig:'订单数',             op:'≥', val:'1' },
+      { cat:'交易', sig:'累计消费金额',       op:'≥', val:'1000' },
+      { cat:'交易', sig:'客单价',             op:'≥', val:'500' },
+      { cat:'互动', sig:'浏览商品详情页次数', op:'≥', val:'2' },
+      { cat:'互动', sig:'活动参与次数',       op:'≥', val:'1' }
+    ],
+  },
+  {
+    key:'repeat', name:'复购会员', color:'#3B82F6', icon:'repeat', count:'12,690', state:'on', kind:'normal',
+    /* 重要保持客户：R 稳 / F 高 / M 中 —— 靠消费频次支撑，重点防沉默
+       2026-10-22（r71b）：取值对齐「潜力 → 忠实」升级线（年累计 ≥5,000 + 频次 ≥3）+ 忠实客户客单价下限 800 */
+    colorHex:'#3B82F6', period:'90', logic:'AND', periodType:'days',
+    enter:[
+      { cat:'交易', sig:'订单数',             op:'≥', val:'3' },
+      { cat:'交易', sig:'累计消费金额',       op:'≥', val:'5000' },
+      { cat:'交易', sig:'客单价',             op:'≥', val:'800' },
+      { cat:'互动', sig:'浏览商品详情页次数', op:'≥', val:'3' }
+    ],
+  },
+  {
+    key:'loyal', name:'忠诚会员', color:'#8B5CF6', icon:'medal', count:'7,160', state:'on', kind:'normal',
+    /* 重要发展客户：R 稳 / F 中高 / M 高 —— 金额已起量，频次仍有提升空间
+       2026-10-22（r71b）：取值对齐「忠实客户（黄金）」中上部 —— 3-5 次/年、客单价 800 ~ 1,999、累计 5,000 ~ 19,999
+       2026-10-22（r71c）：默认规则不考核分销行为 —— 只保留 R / F / M 三个维度
+       2026-10-28（r89）：分销行为已从字段池移除，条件配置中不再可选 */
+    colorHex:'#8B5CF6', period:'180', logic:'AND', periodType:'days',
+    enter:[
+      { cat:'交易', sig:'订单数',           op:'≥', val:'5' },
+      { cat:'交易', sig:'累计消费金额',     op:'≥', val:'10000' },
+      { cat:'交易', sig:'客单价',           op:'≥', val:'1200' }
+    ],
+  },
+  {
+    key:'vip', name:'高价值会员', color:'#FD9026', icon:'crown', count:'5,173', state:'on', kind:'normal',
+    /* 重要价值客户：R 近 / F 高 / M 高 —— 三维度全高，生命周期最高阶
+       2026-10-19（r59）进阶性：原 30 天短于「忠诚会员」的 180 天，属周期倒挂，改为 365 天
+       2026-10-22（r71b）：取值对齐「VIP客户（钻石）」硬性标准 —— ≥6 次/年、平均客单价 ≥2,000、年累计 ≥20,000
+       2026-10-22（r71c）：默认规则不考核分销行为 —— 只保留 R / F / M 三个维度
+       2026-10-28（r89）：分销行为已从字段池移除，条件配置中不再可选 */
+    colorHex:'#FD9026', period:'365', logic:'AND', periodType:'days',
+    enter:[
+      { cat:'交易', sig:'订单数',       op:'≥', val:'6' },
+      { cat:'交易', sig:'累计消费金额', op:'≥', val:'20000' },
+      { cat:'交易', sig:'客单价',       op:'≥', val:'2000' }
+    ],
+  },
+  {
+    key:'dormant', name:'休眠会员', color:'#B45309', icon:'moon', count:'6,890', state:'on', kind:'recall',
+    /* 2026-10-22（r71）：无登录阈值 30 → 45 天（30 天过激，注册后短期未登录即被判休眠），
+       与「流失会员」的 90 天构成 2 倍递进 */
+    colorHex:'#B45309', period:'90', logic:'OR', periodType:'days',
+    enter:[
+      { cat:'风险', sig:'无消费行为天数', op:'≥', val:'90', remind:'30' },
+      { cat:'风险', sig:'无登录天数',     op:'≥', val:'45', remind:'20' }
+    ],
+  },
+  {
+    key:'lost', name:'流失会员', color:'#EF4444', icon:'heart', count:'2,570', state:'on', kind:'recall',
+    /* 2026-10-20（r65）：按现字段池重建 —— 与「休眠会员」形成递进；
+       2026-10-22（r71）：无登录阈值 60 → 90 天，与休眠的 45 天构成 2 倍递进
+       原「加购 + 下单 + 领券 + 无登录」组合与流失语义相反，已废弃 */
+    colorHex:'#EF4444', period:'180', logic:'AND', periodType:'days',
+    enter:[
+      { cat:'风险', sig:'无消费行为天数', op:'≥', val:'180', remind:'60' },
+      { cat:'风险', sig:'无登录天数',     op:'≥', val:'90',  remind:'30' }
+    ]
+  }
+];
+
+let current = 'potential';
+/* 支持 ?stage=<key> 直接进入指定阶段的配置（主页配置规则表「编辑」入口） */
+const STAGE_QS = new URLSearchParams(location.search).get('stage');
+if(STAGE_QS && STAGES.some(x => x.key === STAGE_QS)) current = STAGE_QS;
+let seq = 0;
+
+const KIND_TEXT = { system:'系统', normal:'普通', recall:'待召回' };
+/* 阶段状态：on 运行中 / off 未启用（保存后默认，需人工调整顺序并手动启用） / draft 草稿 */
+const STATE_TEXT = { on:'运行中', off:'未启用', draft:'草稿' };
+const STATE_CLS  = { on:'tag-active', off:'tag-off', draft:'tag-draft' };
+const stateText = s => STATE_TEXT[s.state] || '草稿';
+const stateCls  = s => STATE_CLS[s.state] || 'tag-draft';
+const KIND_CLS  = { system:'kb-system', normal:'kb-normal', recall:'kb-recall' };
+const stageOf = k => STAGES.find(s => s.key === k);
+const isSystem = s => s.kind === 'system';
+const isRecall = s => s.kind === 'recall';
+
+/* ===================== 左侧阶段列表 ===================== */
+function renderNav(){
+  const nav = document.getElementById('stageNav');
+  if(!nav) return;                     // 阶段列表侧栏已改为模块左侧菜单
+  nav.innerHTML = STAGES.map(s => `
+    <div class="stage-item ${s.key === current ? 'active' : ''}" data-key="${s.key}">
+      <span class="stage-dot" style="background:${s.color}"></span>
+      <div class="stage-meta">
+        <div class="stage-name">${s.name}<span class="kind-badge ${KIND_CLS[s.kind]}">${KIND_TEXT[s.kind]}</span></div>
+        <div class="stage-sub">${s.count} 人</div>
+      </div>
+      <span class="stage-state ${s.state === 'on' ? 'state-on' : 'state-draft'}">${s.state === 'on' ? '运行中' : '草稿'}</span>
+    </div>`).join('');
+  document.querySelectorAll('#stageNav .stage-item').forEach(el => {
+    el.addEventListener('click', () => goStage(el.dataset.key));
+  });
+}
+
+/* ===================== 右侧配置区 ===================== */
+function renderPanel(){
+  const s = stageOf(current);
+  const sys = isSystem(s);
+  document.getElementById('pageTitle').textContent = s.name + ' · 阶段规则配置';
+  document.getElementById('pageDesc').textContent = '配置「' + s.name + '」的进入条件、判定周期与阶段颜色。命中条件后自动写入该阶段动态列表并触发关联营销画布。';
+  document.getElementById('footNote').textContent = '当前阶段：' + s.name + '（' + s.count + ' 人） · 状态：'
+    + stateText(s) + ' · 阶段类型：' + KIND_TEXT[s.kind];
+
+  const btnSave = document.getElementById('btnSave');
+  btnSave.disabled = false;                       // 系统固定阶段同样允许保存（仅颜色可改）
+  btnSave.title = sys ? '系统固定阶段仅可调整展示颜色，其余配置不可修改' : '';
+
+  document.getElementById('panel').innerHTML =
+    overviewHtml(s) + baseCardHtml(s) + enterCardHtml(s);
+}
+
+function overviewHtml(s){
+  /* 头部标识：默认取系统图标，用户可自行上传图片替换（也可恢复默认） */
+  const iconHtml = s.iconImg
+    ? `<img src="${s.iconImg}" alt="${s.name}标识">`
+    : svgIcon(s.icon, 22);
+  return `<div class="stage-overview">
+    <div class="big-dot editable" data-act="icon" style="background:${s.iconImg ? '#F4F5F7' : s.color}"
+         title="点击上传自定义标识图片">
+      ${iconHtml}
+      <span class="bd-edit"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></svg>上传</span>
+    </div>
+    <div class="ov-text">
+      <h3>${s.name}
+        <span class="tag ${stateCls(s)}">${stateText(s)}</span>
+        ${isSystem(s) ? '<span class="type-plain">系统固定</span>' : ''}
+        ${isRecall(s) ? '<span class="type-plain">待召回阶段</span>' : ''}
+        ${s.iconImg ? '<span class="tag bd-reset" data-act="icon-reset" title="恢复系统默认标识">恢复默认标识</span>' : ''}
+        ${s.key === draftKey ? '<span class="tag tag-draft" title="尚未保存，点击「取消」不会保留该阶段">新建未保存</span>' : ''}
+      </h3>
+      <p>${isSystem(s) ? s.sysNote : (isRecall(s)
+        ? '不进入生命周期转化与计算，本阶段条件配置作为预警触发条件；会员流转回普通阶段时计为「召回会员」并纳入召回统计。'
+        : '会员处于正常生命周期中，按常规规则流转并计入孵化与计费。')}</p>
+    </div>
+    <div class="ov-stats">
+      <div class="ov-stat"><div class="v" style="color:${s.color}">${s.count}</div><div class="l">当日前人数</div></div>
+    </div>
+  </div>`;
+}
+
+function baseCardHtml(s){
+  const sys = isSystem(s);
+  const nameRow = sys ? '' : `<div class="cfg-row">
+      <label>名称：</label>
+      <input type="text" id="cfgName" maxlength="10" value="${s.name}">
+      <span class="hint">不超过 10 个文字</span>
+    </div>`;
+  const colorRow = `<div class="cfg-row">
+      <label>阶段颜色配置：</label>
+      <div class="color-wrap">
+        <input type="color" id="cfgColor" value="${s.colorHex}">
+        <span class="color-code" id="cfgColorCode">${s.colorHex.toUpperCase()}</span>
+      </div>
+    </div>`;
+  /* 2026-10-19（r53）：阶段类型改为「新建阶段」时在主页弹窗中选择，编辑页只读展示，不再提供选择 */
+  const typeRow = sys ? '' : `<div class="cfg-row">
+      <label>阶段类型：</label>
+      <div class="type-fixed">
+        <b>${s.kind === 'recall' ? '待召回阶段' : '普通阶段'}</b>
+        <span class="type-fixed-note">创建时已确定，不可修改${s.kind === 'recall' ? '；待召回阶段不参与阶段性校验' : ''}</span>
+      </div>
+    </div>`;
+  const roNote = sys ? `<div class="ro-note"><span class="ic">i</span>${s.sysNote}</div>` : '';
+  return `<div class="card">
+    <div class="card-head"><div class="card-title"><span class="bar"></span>基础配置</div>
+      ${sys ? '<span class="tag tag-outline">系统固定 · 仅颜色可改</span>' : ''}</div>
+    <div class="card-body">${nameRow}${colorRow}${typeRow}${roNote}</div>
+  </div>`;
+}
+
+const PERIOD_TYPES = [
+  { k:'days',    t:'指定天数' },
+  { k:'month',   t:'自然月' },
+  { k:'year',    t:'自然年' },
+  { k:'forever', t:'永久' }
+];
+const PERIOD_HINT = {
+  month:   '按自然月统计：每月 1 日 00:00 重新累计，周期内命中条件即触发判定。',
+  year:    '按自然年统计：每年 1 月 1 日 00:00 重新累计，周期内命中条件即触发判定。',
+  forever: '永久有效：不做周期重置，自会员进入该阶段起持续累计判定。'
+};
+/* 统计周期：永久 / 自然年 / 自然月 / 指定天数（选「指定天数」时可配置具体天数） */
+function periodHtml(s){
+  const k = s.periodType || 'days';
+  const opts = PERIOD_TYPES.map(t => `<option value="${t.k}"${t.k === k ? ' selected' : ''}>${t.t}</option>`).join('');
+  const extra = (k === 'days')
+    ? `<input id="cfgPeriod" value="${s.period || '7'}"><span>天</span>
+       <span class="period-tip">统计周期只决定取数窗口（各阶段可分别设置，但后一阶段不得短于前一阶段）；判定按事件实时触发 + 每日全量兜底，不做观察期等待；条件中带「天数」的阈值不得大于统计周期</span>`
+    : `<span class="period-hint">${PERIOD_HINT[k] || ''}</span>`;
+  return `<div class="period-block">
+    <div class="period-head">判定周期</div>
+    <div class="period-body">
+      <span>统计周期：</span>
+      <select id="cfgPeriodType" title="统计周期">${opts}</select>
+      ${extra}
+    </div>
+  </div>`;
+}
+
+function enterCardHtml(s){
+  if(isSystem(s)){
+    /* 潜客：进入条件的配置逻辑在【销售线索】中维护（线索行为定义原则），这里给出备注与跳转 */
+    const tagNote = s.key === 'potential'
+      ? `<div class="sys-tag-note">此处配置逻辑请至<b>【销售线索】</b>。
+           <a onclick="location.href='sales-leads-config.html'" style="cursor:pointer">前往销售线索 ›</a></div>`
+      : '';
+    return `<div class="card">
+      <div class="card-head"><div class="card-title"><span class="bar"></span>进入条件</div>
+        <span class="tag tag-outline">系统写入</span><span class="tag tag-outline">无判定周期</span></div>
+      <div class="card-body"><div class="ro-enter">${s.enterText}</div>
+        <div class="sys-tag-note" style="margin-top:8px;">系统阶段由系统实时写入，<b>无判定周期</b>（不设置统计周期）。</div>${tagNote}</div>
+    </div>`;
+  }
+  const recall = isRecall(s);
+  const logic = s.logic || 'AND';
+  const isOr = logic === 'OR';
+  const rows = (s.enter || []).map((c, i) => condRowHtml(c, recall, i)).join('');
+  const body = (s.enter && s.enter.length)
+    ? `<div class="cond-group">
+        <div class="cond-group-head">
+          <span class="logic-toggle"><button class="${isOr ? '' : 'on'}" data-logic="AND">AND</button><button class="${isOr ? 'on' : ''}" data-logic="OR">OR</button></span>
+          <span class="cond-lead">${isOr ? '满足以下任意一条条件即进入「' + s.name + '」' : '满足以下全部条件即进入「' + s.name + '」'}</span>
+        </div>
+        <div class="logic-help">
+          <span class="lh ${isOr ? '' : 'on'}"><b>AND（且）</b>：以下条件需<b>全部命中</b>才进入该阶段 —— 规则更严格，进入人数更少</span>
+          <span class="lh ${isOr ? 'on' : ''}"><b>OR（或）</b>：以下条件<b>任一命中</b>即进入该阶段 —— 规则更宽松，进入人数更多</span>
+        </div>
+        <div class="group-op">▸ 条件组 1（${isOr ? '满足任一' : '满足全部'}）<span class="cond-count">已配置 ${(s.enter || []).length} / 10</span></div>
+        ${rows}
+        <button class="cond-add" id="btnAddCond">+ 添加条件</button>
+      </div>`
+    : `<div class="cond-empty">尚未配置进入条件，点击下方按钮开始添加</div>
+       <button class="cond-add" id="btnAddCond" style="margin-top:12px;">+ 添加条件</button>`;
+  return `<div class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="bar"></span>进入条件配置（条件积木）</div>
+      ${recall
+        ? '<span class="remind-tip">当行为触发其中一个提醒阈值时，将会触发该阶段的会员预警，不填默认该条件不计入预警提醒；「取消公众号关注 / 完成注册」为纯行为型条件，无需填写提醒阈值。<b>提醒阈值的取值方向必须与比较符相反</b>：条件为 ≥ 时阈值需小于条件取值，条件为 ≤ 时阈值需大于条件取值，<b>条件为 = 时阈值不限</b>；取值与阈值均只允许正整数。</span>'
+        : ''}
+    </div>
+    <div class="card-body">
+      ${body}
+      ${periodHtml(s)}
+    </div>
+  </div>`;
+}
+
+function condRowHtml(c, recall, i){
+  const cats = ALL_CATS.map(x => `<option ${x === c.cat ? 'selected' : ''}>${x}</option>`).join('');
+  const pool = fieldsOf(c.cat);
+  const opts = (pool.indexOf(c.sig) > -1 ? pool : [c.sig].concat(pool));   // 兼容历史数据中的旧字段
+  const sigs = opts.map(x => `<option ${x === c.sig ? 'selected' : ''}>${x}</option>`).join('');
+  const fTip = FIELD_TIPS[c.sig] || '';
+  /* 2026-10-19（r57）：比较符精简为 ≥ / ≤ / =，历史数据若存有 ＞ / ＜ / ≠ 则回落为 ≥ 展示，保存时自适应 */
+  const curOp = OPS.indexOf(c.op) > -1 ? c.op : OPS[0];
+  const ops = OPS.map(o => `<option ${o === curOp ? 'selected' : ''}>${o}</option>`).join('');
+  const ci = Math.max(0, ALL_CATS.indexOf(c.cat));
+  const ns = isNoSuffix(c.sig);
+  return `<div class="cond-row${ns ? ' ns' : ''}" data-i="${i}">
+    <select class="cond-cat cat${ci}" data-cat="${ci}">${cats}</select>
+    <select class="cond-sig" title="${fTip ? fTip.replace(/<[^>]+>/g, '') : ''}">${sigs}</select>
+    ${fTip ? `<span class="sig-tip" tabindex="0" title="字段口径">?<span>${fTip}</span></span>` : ''}
+    ${ns
+      ? ''                       /* 无后缀条件：不渲染比较符 / 取值，也不再显示「无后缀条件」标签 */
+      : `<select>${ops}</select>
+    <input class="cond-val" value="${c.val || ''}" placeholder="请输入">`}
+    ${(recall && !isNoRemind(c.sig)) ? `<span class="remind-cell"><label>提醒阈值：</label><input class="remind-inp" value="${c.remind || ''}" placeholder="请输入" inputmode="numeric"></span>` : ''}
+    <button class="cond-del" title="删除该条件">✕</button>
+  </div>`;
+}
+
+/* 把条件行 DOM 的当前值写回数据模型（分类 / 字段 / 比较符 / 取值 / 提醒阈值）——
+   原先只有分类有监听，改了字段或取值后模型仍是旧值，会把不同条件误判成重复条件 */
+function syncCondModel(row){
+  if(!row) return null;
+  const i = parseInt(row.dataset.i, 10);
+  const item = (stageOf(current).enter || [])[i];
+  if(!item) return null;
+  const sels = row.querySelectorAll('select');
+  if(sels[0]) item.cat = sels[0].value;
+  if(sels[1]) item.sig = sels[1].value;
+  if(isNoSuffix(item.sig)){
+    item.op = ''; item.val = '';                        // 无后缀条件：不带比较符与取值
+  } else {
+    if(sels[2]) item.op  = sels[2].value;
+    const val = row.querySelector('.cond-val');
+    if(val) item.val = val.value;
+  }
+  const rm = row.querySelector('.remind-cell input');
+  if(rm) item.remind = rm.value;
+  else if(isNoRemind(item.sig)) item.remind = '';        // 纯行为型条件不带提醒阈值
+  return item;
+}
+function syncCondFromDom(){
+  document.querySelectorAll('.cond-row').forEach(syncCondModel);
+}
+/* 实时刷新条件行的「重复」标记（不阻断输入，只在保存时拦截） */
+function refreshDupFlags(){
+  const dup = dupCondIndexes(stageOf(current).enter);
+  document.querySelectorAll('.cond-row').forEach(row => {
+    row.classList.toggle('dup', dup.has(parseInt(row.dataset.i, 10)));
+  });
+  return dup;
+}
+/* 条件重复检测：同一阶段内「分类 + 字段 + 比较符 + 取值」全部一致才算重复 */
+function dupCondIndexes(list){
+  const seen = new Map(), dup = new Set();
+  (list || []).forEach((c, i) => {
+    const key = [c.cat, c.sig, c.op, c.val || ''].join('|');
+    if(seen.has(key)){ dup.add(i); dup.add(seen.get(key)); }
+    else seen.set(key, i);
+  });
+  return dup;
+}
+/* ===== 进阶性校验（2026-10-19 r59） =====
+   阶段链按「从高到低」匹配、命中即停，因此相邻普通阶段之间必须单调：
+   · 同一判据族（分类 + 条件内容）在两阶段都出现时，比较符必须一致，且后阶段的取值更严
+     —— 正向指标（越大越好）递增，负向指标（退单 / 无登录 / 无消费天数）递减；
+   · 后一阶段的统计周期不得短于前一阶段（周期越短越难达标，会掩盖门槛差异）；
+   · 待召回阶段（休眠 / 流失）不参与递进链；OR 连接的阶段不构成必要条件，跳过取值比较。 */
+const GATE_LOW_BETTER = ['无消费行为天数','无登录天数','退单次数','退单金额'];
+function gateKeyOf(c){ return (c.cat || '') + '·' + (c.sig || ''); }
+function gateLowerIsBetter(c){ return GATE_LOW_BETTER.indexOf(c.sig) > -1; }
+function periodDaysOf(st){
+  if(!st || st.periodType !== 'days') return null;
+  const n = parseInt(st.period, 10);
+  return isNaN(n) ? null : n;
+}
+function normalChainStages(){ return STAGES.filter(x => x.kind === 'normal'); }
+function advanceIssues(){
+  const chain = normalChainStages(), out = [];
+  for(let i = 1; i < chain.length; i++){
+    const prev = chain[i - 1], cur = chain[i];
+    const pp = periodDaysOf(prev), cp = periodDaysOf(cur);
+    if(pp != null && cp != null && cp < pp){
+      out.push('「' + cur.name + '」的统计周期（' + cp + ' 天）短于「' + prev.name + '」（' + pp + ' 天）');
+      continue;
+    }
+    if((prev.logic || 'AND') !== 'AND' || (cur.logic || 'AND') !== 'AND') continue;
+    const pmap = {};
+    (prev.enter || []).forEach(c => { pmap[gateKeyOf(c)] = c; });
+    (cur.enter || []).forEach(c => {
+      const p = pmap[gateKeyOf(c)];
+      if(!p) return;
+      if((p.op || '') !== (c.op || '')){
+        out.push('「' + cur.name + '」的「' + gateKeyOf(c) + '」比较符（' + (c.op || '—')
+          + '）与「' + prev.name + '」（' + (p.op || '—') + '）不一致');
+        return;
+      }
+      const pv = parseInt(p.val, 10), cv = parseInt(c.val, 10);
+      if(isNaN(pv) || isNaN(cv)) return;
+      const ok = gateLowerIsBetter(c) ? (cv < pv) : (cv > pv);
+      if(!ok){
+        out.push('「' + cur.name + '」的「' + gateKeyOf(c) + ' ' + c.op + ' ' + cv
+          + '」未严于「' + prev.name + '」（' + p.op + ' ' + pv + '）');
+      }
+    });
+  }
+  return out;
+}
+/* 待召回阶段的条件取值 / 提醒阈值校验：返回错误文案，null 表示通过（2026-10-19 r53）
+   · 条件取值与提醒阈值均只允许填写正整数
+   · 提醒阈值方向必须与比较符相反：条件 ≥ → 阈值 < 取值；条件 ≤ → 阈值 > 取值；条件 = 不限 */
+function recallCondError(s){
+  const list = (s && s.enter) || [];
+  for(let i = 0; i < list.length; i++){
+    const c = list[i];
+    if(isNoSuffix(c.sig)) continue;
+    const v = String(c.val == null ? '' : c.val).trim();
+    if(!/^[1-9]\d*$/.test(v)){
+      return '第 ' + (i + 1) + ' 条条件（' + c.sig + '）的取值仅允许填写正整数';
+    }
+    const rm = String(c.remind == null ? '' : c.remind).trim();
+    if(isNoRemind(c.sig) || !rm) continue;
+    if(!/^[1-9]\d*$/.test(rm)){
+      return '第 ' + (i + 1) + ' 条条件（' + c.sig + '）的提醒阈值仅允许填写正整数';
+    }
+    const vN = Number(v), rN = Number(rm);
+    if(c.op === '≥' && !(rN < vN)){
+      return '第 ' + (i + 1) + ' 条条件（' + c.sig + ' ' + c.op + ' ' + v
+        + '）的提醒阈值必须小于条件取值 ' + v + '（当前为 ' + rm + '）';
+    }
+    if(c.op === '≤' && !(rN > vN)){
+      return '第 ' + (i + 1) + ' 条条件（' + c.sig + ' ' + c.op + ' ' + v
+        + '）的提醒阈值必须大于条件取值 ' + v + '（当前为 ' + rm + '）';
+    }
+  }
+  return null;
+}
+
+/* ===================== 交互 ===================== */
+function goStage(k){ current = k; renderNav(); renderPanel(); bindPanel(); window.scrollTo(0, 0); }
+
+function bindPanel(){
+  const s = stageOf(current);
+  /* 头部标识：上传 / 恢复默认 */
+  const dot = document.querySelector('.big-dot[data-act="icon"]');
+  if(dot) dot.addEventListener('click', () => openPicker());
+  const rst = document.querySelector('[data-act="icon-reset"]');
+  if(rst) rst.addEventListener('click', () => {
+    delete stageOf(current).iconImg;
+    renderPanel(); bindPanel();
+    toast('已恢复系统默认标识');
+  });
+
+  /* 阶段类型已在新建阶段时确定（2026-10-19 r53），编辑页不再提供切换入口 */
+  /* 切换条件分类 → 色调联动 + 字段池切换（不同分类下的条件字段不同） */
+  document.querySelectorAll('.cond-cat').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const i = parseInt(sel.closest('.cond-row').dataset.i, 10);
+      const item = (s.enter || [])[i];
+      if(!item){
+        const ci = Math.max(0, ALL_CATS.indexOf(sel.value));
+        sel.className = 'cond-cat cat' + ci;
+        return;
+      }
+      item.cat = sel.value;
+      const pool = fieldsOf(item.cat);
+      if(pool.indexOf(item.sig) === -1) item.sig = pool[0] || item.sig;   // 字段随分类切换
+      renderPanel(); bindPanel();
+      toast('已切换为「' + item.cat + '」分类，可选字段与色调已同步更新');
+    });
+  });
+  /* AND / OR 切换：写入模型并刷新说明文案 */
+  document.querySelectorAll('.logic-toggle button').forEach(b => {
+    b.addEventListener('click', () => {
+      const k = b.dataset.logic;
+      if((s.logic || 'AND') === k) return;
+      s.logic = k;
+      renderPanel(); bindPanel();
+      toast(k === 'OR'
+        ? '✓ 已切换为 OR（或）：任一条件命中即进入该阶段'
+        : '✓ 已切换为 AND（且）：全部条件命中才进入该阶段');
+    });
+  });
+  /* 字段 / 比较符 / 取值 / 提醒阈值：实时写回模型并重算重复标记 */
+  document.querySelectorAll('.cond-row select:not(.cond-cat), .cond-row .cond-val, .cond-row .remind-cell input').forEach(el => {
+    const on = () => {
+      const row = el.closest('.cond-row');
+      /* 待召回阶段：取值与提醒阈值只允许正整数（输入时即过滤非数字与前导 0） */
+      if(isRecall(s) && (el.classList.contains('cond-val') || el.classList.contains('remind-inp'))){
+        const clean = String(el.value).replace(/[^\d]/g, '').replace(/^0+/, '');
+        if(clean !== el.value) el.value = clean;
+      }
+      syncCondModel(row);
+      refreshDupFlags();
+      if(row && row.classList.contains('blank') && String(el.value).trim()) clearBlankFlag(row);
+      /* 字段在「无后缀条件 ↔ 普通条件」之间切换：比较符与取值需要增删 → 整行重渲染 */
+      if(row && el.classList.contains('cond-sig')){
+        const item = (s.enter || [])[parseInt(row.dataset.i, 10)];
+        if(item && isNoSuffix(item.sig) !== row.classList.contains('ns')){ renderPanel(); bindPanel(); }
+      }
+    };
+    el.addEventListener('change', on);
+    el.addEventListener('input', on);
+  });
+  document.querySelectorAll('.cond-del').forEach(b => {
+    b.addEventListener('click', () => {
+      const row = b.closest('.cond-row');
+      const i = parseInt(row.dataset.i, 10);
+      /* 2026-10-20（r63）：不允许把条件删空——至少保留 1 条进入条件 */
+      if(s.enter && s.enter.length <= 1){
+        toast('✗「' + s.name + '」至少需要保留 1 条进入条件，不能删空');
+        return;
+      }
+      if(!isNaN(i) && s.enter && s.enter.length > i) s.enter.splice(i, 1);   // 同步数据模型
+      renderPanel(); bindPanel();
+      toast('已删除该条件');
+    });
+  });
+  const add = document.getElementById('btnAddCond');
+  if(add) add.addEventListener('click', () => {
+    if(!s.enter) s.enter = [];
+    /* 2026-10-19（r53）：任何阶段类型最多 10 个条件 */
+    if(s.enter.length >= 10){
+      toast('✗ 每个阶段最多设置 10 个条件，请先删除或合并现有条件');
+      return;
+    }
+    s.enter.push({ cat:'互动', sig:'浏览商品详情页次数', op:'≥', val:'' });
+    renderPanel(); bindPanel();
+  });
+  /* 统计周期类型切换 / 天数输入 */
+  const pt = document.getElementById('cfgPeriodType');
+  if(pt) pt.addEventListener('change', () => {
+    s.periodType = pt.value;
+    renderPanel(); bindPanel();
+    toast('统计周期已设为「' + pt.options[pt.selectedIndex].text + '」');
+  });
+  const pd = document.getElementById('cfgPeriod');
+  if(pd) pd.addEventListener('input', () => { s.period = pd.value.replace(/[^0-9]/g, ''); });
+  const nmInp = document.getElementById('cfgName');
+  if(nmInp) nmInp.addEventListener('input', () => { if(nmInp.value.trim()) nmInp.classList.remove('need'); });
+  const col = document.getElementById('cfgColor');
+  if(col) col.addEventListener('input', () => {
+    s.colorHex = col.value; s.color = col.value;
+    document.getElementById('cfgColorCode').textContent = col.value.toUpperCase();
+    renderNav();
+  });
+  const nm = document.getElementById('cfgName');
+  if(nm) nm.addEventListener('input', () => {
+    if(!nm.value.trim()) return;
+    s.name = nm.value.trim();
+    renderNav();
+    document.getElementById('pageTitle').textContent = s.name + ' · 阶段规则配置';
+    document.getElementById('footNote').textContent = '当前阶段：' + s.name + '（' + s.count + ' 人） · 状态：'
+      + stateText(s) + ' · 阶段类型：' + KIND_TEXT[s.kind];
+  });
+}
+
+/* ===================== 新建阶段：直接进入编辑页（不再有中间表单） ===================== */
+let draftKey = null;             // 新建但尚未保存的阶段：点「取消」时移除，避免留下空阶段
+
+/* 默认名称去重：新建阶段 / 新建阶段2 / 新建阶段3 … */
+function uniqueStageName(){
+  const base = '新建阶段';
+  if(!STAGES.some(x => x.name === base)) return base;
+  let i = 2;
+  while(STAGES.some(x => x.name === base + i)) i++;
+  return base + i;
+}
+/* 【新建阶段】/ ?new=1：直接创建草稿并打开编辑页（名称、颜色、进入条件在编辑页内配置）
+   anchorKey / pos / kind：由主页「新建阶段」弹窗带入——阶段类型与插入位置均在新建时确定，
+   编辑页不再提供阶段类型选择 */
+function startCreate(anchorKey, pos, kind){
+  /* 2026-10-20（r67）：普通阶段 + 待召回阶段合计上限 10 个（系统阶段不占名额） */
+  const STAGE_CAP = 10;
+  const totalN = STAGES.length;
+  if(totalN >= STAGE_CAP){
+    toast('阶段总数已达上限 ' + STAGE_CAP + ' 个（含潜客、新注册会员、首消会员 3 个系统阶段），请先删除一个阶段再新建');
+    return;
+  }
+  const key = 'st' + (++seq);
+  const color = '#2563EB';
+  const draft = {
+    key, name:uniqueStageName(), color, colorHex:color, icon:'bolt', count:'0',
+    state:'off', kind: kind === 'recall' ? 'recall' : 'normal', period:'7',
+    enter:[],
+    logic:'AND', periodType:'days',
+    _anchorKey: anchorKey || '', _anchorPos: pos === 'before' ? 'before' : 'after'
+  };
+  const ai = anchorKey ? STAGES.findIndex(x => x.key === anchorKey) : -1;
+  if(ai > -1){
+    STAGES.splice(pos === 'before' ? ai : ai + 1, 0, draft);
+  } else {
+    STAGES.push(draft);
+  }
+  draftKey = key;
+  document.body.dataset.stageOrder = STAGES.map(x => x.key).join(',');   // 阶段链顺序（供自动化断言）
+  goStage(key);
+  toast('已进入编辑页：配置阶段名称、进入条件与阶段颜色后点击「保存配置」');
+}
+
+/* ===================== 通用 ===================== */
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+/* ===================== 头部标识上传 ===================== */
+/* ===================== 选择图片弹窗 ===================== */
+const PK_FOLDERS = [
+  { n:'内置图片', car:1 }, { n:'全部分组' }, { n:'1111', car:1 }, { n:'商品图片' }, { n:'客1' },
+  { n:'会员卡' }, { n:'测试', car:1 }, { n:'11', car:1 }, { n:'姜承禄', car:1 }, { n:'会员相关', car:1 },
+  { n:'liutest' }, { n:'商品' }, { n:'优惠券' }, { n:'商城装修', car:1 }, { n:'1112', car:1 }
+];
+/* 图库（演示）：kind 决定缩略图的画法，url 为真实上传的图片 */
+const PK_IMAGES = [
+  { n:'99e30a645553dcf96…',   s:'0.8KB',    k:'photo', h:26 },
+  { n:'a9e9a1bc-c6d6-46e…',   s:'1.41MB',   k:'poster', h:345, t:'ISLAND AND SPACE' },
+  { n:'10fa20d4-4511-471b…',  s:'1.39MB',   k:'poster', h:8,   t:'秋季焕新' },
+  { n:'小程序头像.jpg',        s:'0.04KB',   k:'logo' },
+  { n:'icon ico',             s:'115.34KB', k:'noview' },
+  { n:'小程序头像.jpg',        s:'44.64KB',  k:'logo' },
+  { n:'梦镜花园原创重工拼…',   s:'401.88KB', k:'qr' },
+  { n:'loading.gif',          s:'32.09KB',  k:'checker' },
+  { n:'背景图.png',            s:'213.05KB', k:'bg' },
+  { n:'播放 (1).png',          s:'0.86KB',   k:'play' }
+];
+const PK_TOTAL = 941;
+let pkFolder = '所有图片', pkPageNo = 1, pkSel = null, pkKeyword = '';
+function pkThumb(it){
+  const w = 150, h = 96;
+  switch(it.k){
+    case 'photo':
+      return `<svg viewBox="0 0 ${w} ${h}"><defs><linearGradient id="pg${it.h}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="hsl(${it.h},32%,88%)"/><stop offset="1" stop-color="hsl(${it.h},22%,72%)"/></linearGradient></defs>
+        <rect width="${w}" height="${h}" fill="url(#pg${it.h})"/>
+        <circle cx="75" cy="34" r="14" fill="#6B4A33"/><path d="M46 96c4-22 15-34 29-34s25 12 29 34Z" fill="#F3E6DA"/>
+        <path d="M61 34c0-8 6-14 14-14s14 6 14 14c0 4-1 7-3 10-4-6-9-9-11-9s-7 3-11 9c-2-3-3-6-3-10Z" fill="#3F2C22"/></svg>`;
+    case 'poster':
+      return `<svg viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#20242B"/>
+        <rect y="${h - 26}" width="${w}" height="26" fill="#C62A1F"/>
+        <text x="75" y="46" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">${(it.t || '').split(' ')[0]}</text>
+        <text x="75" y="62" text-anchor="middle" fill="#D8DCE3" font-size="8">${(it.t || '').split(' ').slice(1).join(' ')}</text>
+        <text x="75" y="${h - 9}" text-anchor="middle" fill="#fff" font-size="7">LIMITED EDITION</text></svg>`;
+    case 'logo':
+      return `<svg viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#0F9D34"/>
+        <text x="75" y="48" text-anchor="middle" fill="#fff" font-size="21" font-weight="800" font-style="italic">Fenz</text>
+        <text x="75" y="68" text-anchor="middle" fill="#fff" font-size="15" font-weight="800" letter-spacing="1">GOODS</text>
+        <circle cx="118" cy="38" r="5" fill="#0B7A28"/><circle cx="30" cy="66" r="4" fill="#0B7A28"/></svg>`;
+    case 'noview':
+      return `<svg viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#E8EFF6"/>
+        <path d="M18 78l26-30 20 22 14-16 24 24Z" fill="#C9D8E6"/><circle cx="52" cy="34" r="8" fill="#C9D8E6"/>
+        <text x="75" y="92" text-anchor="middle" fill="#B4BBC6" font-size="10">暂时无法查看</text></svg>`;
+    case 'qr':
+      return `<svg viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>
+        <circle cx="75" cy="48" r="30" fill="none" stroke="#F97316" stroke-width="1.6"/>
+        <circle cx="75" cy="48" r="22" fill="none" stroke="#FB923C" stroke-width="1.4"/>
+        <circle cx="75" cy="48" r="13" fill="#F97316"/><circle cx="75" cy="48" r="6" fill="#fff"/>
+        <text x="75" y="55" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">U</text>
+        <g fill="#FD9026">${[...Array(18)].map((_, i) => {
+          const a = i * 20 * Math.PI / 180;
+          return `<circle cx="${(75 + Math.cos(a) * 40).toFixed(1)}" cy="${(48 + Math.sin(a) * 40).toFixed(1)}" r="1.6"/>`;
+        }).join('')}</g></svg>`;
+    case 'checker':
+      return `<svg viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>${
+        [...Array(6)].map((_, r) => [...Array(9)].map((__, c) =>
+          (r + c) % 2 === 0 ? `<rect x="${c * 17}" y="${r * 16}" width="17" height="16" fill="#111"/>` : ''
+        ).join('')).join('')}</svg>`;
+    case 'bg':
+      return `<svg viewBox="0 0 ${w} ${h}"><defs><linearGradient id="bgg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#E7F0FB"/><stop offset="1" stop-color="#F6EDFB"/></linearGradient></defs>
+        <rect width="${w}" height="${h}" fill="url(#bgg)"/></svg>`;
+    default: /* play */
+      return `<svg viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#fff"/>
+        <circle cx="75" cy="48" r="34" fill="#8A8F98"/><path d="M66 34l22 14-22 14Z" fill="#fff"/></svg>`;
+  }
+}
+function pkDataURL(it){ return it.url || ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pkThumb(it))); }
+
+function renderPickerFolders(){
+  const kw = (document.getElementById('pkFolderSearch').value || '').trim();
+  document.getElementById('pkFolders').innerHTML = PK_FOLDERS
+    .filter(f => !kw || f.n.indexOf(kw) > -1)
+    .map(f => `<div class="pk-folder ${pkFolder === f.n ? 'on' : ''}" data-f="${f.n}">
+      <span class="car">${f.car ? '▸' : ''}</span>
+      <span class="fld"><svg width="15" height="13" viewBox="0 0 24 20" fill="currentColor"><path d="M2 3.6A2.6 2.6 0 0 1 4.6 1h4.2l2 2.4h8.6A2.6 2.6 0 0 1 22 6v10.4A2.6 2.6 0 0 1 19.4 19H4.6A2.6 2.6 0 0 1 2 16.4V3.6Z"/></svg></span>
+      <span>${f.n}</span></div>`).join('');
+  document.querySelectorAll('#pkFolders .pk-folder').forEach(el => el.addEventListener('click', () => {
+    pkFolder = el.dataset.f; pkPageNo = 1; renderPickerFolders();
+  }));
+}
+function renderPickerGrid(){
+  const kw = (document.getElementById('pkImgSearch').value || '').trim();
+  const list = PK_IMAGES.filter(it => !kw || it.n.indexOf(kw) > -1);
+  document.getElementById('pkGrid').innerHTML = list.length
+    ? list.map(it => {
+        const i = PK_IMAGES.indexOf(it);
+        return `<div class="pk-item ${pkSel === i ? 'on' : ''}" data-i="${i}" title="${it.n}">
+          <div class="pk-thumb">${it.url ? `<img src="${it.url}" alt="${it.n}">` : pkThumb(it)}</div>
+          <div class="pk-name">${it.n}</div>
+          <div class="pk-size">${it.s}</div>
+        </div>`;
+      }).join('')
+    : '<div class="pk-noview" style="grid-column:1/-1;padding:24px 0;text-align:center;">没有匹配的图片</div>';
+  document.querySelectorAll('#pkGrid .pk-item').forEach(el => el.addEventListener('click', () => {
+    pkSel = parseInt(el.dataset.i, 10); renderPickerGrid();
+  }));
+  renderPickerPage();
+}
+function renderPickerPage(){
+  const pages = Math.ceil(PK_TOTAL / 10);
+  const nums = [1, 2, 3, 4, 5, 6].map(n => `<span class="pg ${n === pkPageNo ? 'on' : ''}" data-p="${n}">${n}</span>`).join('');
+  document.getElementById('pkPage').innerHTML =
+    `<span class="pk-total">共 ${PK_TOTAL} 条</span>
+     <span class="pg dis">‹</span>${nums}
+     <span class="pg">···</span><span class="pg ${pkPageNo === pages ? 'on' : ''}" data-p="${pages}">${pages}</span>
+     <span class="pg" data-p="${pkPageNo + 1}">›</span>
+     <select id="pkPageSize"><option>10条/页</option><option>20条/页</option><option>50条/页</option></select>
+     <span>前往</span><input id="pkPageGo" value="${pkPageNo}"><span>页</span>`;
+  document.querySelectorAll('#pkPage .pg[data-p]').forEach(el => el.addEventListener('click', () => {
+    pkPageNo = parseInt(el.dataset.p, 10); renderPickerPage();
+  }));
+}
+function renderPicker(){ renderPickerFolders(); renderPickerGrid(); }
+function openPicker(){
+  pkSel = null; pkPageNo = 1; pkKeyword = '';
+  const kw = document.getElementById('pkImgSearch'); if(kw) kw.value = '';
+  const fw = document.getElementById('pkFolderSearch'); if(fw) fw.value = '';
+  renderPicker();
+  document.getElementById('pkMask').classList.add('show');
+}
+function closePicker(){ document.getElementById('pkMask').classList.remove('show'); }
+/* 确定：把选中图片作为阶段标识 */
+function confirmPicker(){
+  if(pkSel === null || !PK_IMAGES[pkSel]){ toast('请先选择一张图片'); return; }
+  const url = pkDataURL(PK_IMAGES[pkSel]);
+  closePicker();
+  applyIconDataURL(url);
+}
+document.getElementById('pkMask').addEventListener('mousedown', e => {
+  if(e.target === document.getElementById('pkMask')) closePicker();
+});
+document.getElementById('pkFolderSearch').addEventListener('input', renderPickerFolders);
+document.getElementById('pkImgSearch').addEventListener('input', renderPickerGrid);
+
+let iconFor = null;
+function pickIcon(key){
+  iconFor = key;
+  const inp = document.getElementById('iconFile');
+  inp.value = '';
+  inp.click();
+}
+/* 应用上传的标识（抽出为独立函数，便于外部调用与验证） */
+function applyIconDataURL(url){
+  const s = stageOf(iconFor || current);
+  if(!s || !url) return;
+  s.iconImg = url;
+  renderPanel(); bindPanel();
+  toast('✓ 「' + s.name + '」标识已更新为上传的图片');
+}
+document.getElementById('iconFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ toast('请选择图片文件（PNG / JPG / SVG）'); return; }
+  const fr = new FileReader();
+  fr.onload = () => {
+    const url = String(fr.result);
+    PK_IMAGES.unshift({ n:f.name || '本地上传图片', s:(f.size / 1024).toFixed(2) + 'KB', k:'local', url:url, local:1 });
+    pkSel = 0; pkPageNo = 1;
+    if(!document.getElementById('pkMask').classList.contains('show')) openPicker();
+    else renderPicker();
+    toast('✓ 已上传「' + (f.name || '图片') + '」，点击「确定」应用');
+  };
+  fr.readAsDataURL(f);
+});
+
+/* ===== 工具：HTML 转义 / 阶段类型锁定 / 保存二次确认 ===== */
+function escapeHtml(v){
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+/* 阶段类型在「新建阶段」时由主页弹窗确定，编辑页只读（2026-10-19 r53 起不再提供修改入口） */
+const KIND_FULL = { normal:'普通阶段', recall:'待召回阶段' };
+function periodText(s){
+  const k = s.periodType || 'days';
+  const t = (PERIOD_TYPES.filter(x => x.k === k)[0] || {}).t || '指定天数';
+  return k === 'days' ? (t + '（' + (s.period || '7') + ' 天）') : t;
+}
+let cfCtx = null;
+/* ===================== 与「会员旅程」主页共享的阶段库 =====================
+   本页保存（新建 / 编辑）后写入 localStorage，主页读取后同步到「配置规则表」。
+   两页阶段 key 命名不同：本页 newreg↔主页 new、lost↔主页 churned。 */
+const STAGE_SYNC_KEY = 'xros_lifecycle_stages_v1';
+const RULES_TO_OPS_KEY = { newreg:'new', lost:'churned' };
+function loadStageSync(){
+  try{ const v = JSON.parse(localStorage.getItem(STAGE_SYNC_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; }catch(_){ return {}; }
+}
+function persistStage(s, isNewStage){
+  try{
+    const db = loadStageSync();
+    db.stages = (db.stages && typeof db.stages === 'object') ? db.stages : {};
+    db.created = Array.isArray(db.created) ? db.created : [];
+    db.deleted = Array.isArray(db.deleted) ? db.deleted : [];
+    const rawKey = s.key || s.draftKey || ('custom_' + Date.now());
+    const key = RULES_TO_OPS_KEY[rawKey] || rawKey;
+    db.stages[key] = {
+      key: key,
+      name: s.name || '未命名阶段',
+      kind: s.kind || 'normal',
+      colorHex: s.colorHex || '#FD9026',
+      logic: s.logic || 'AND',
+      enter: (s.enter || []).map(c => ({ cat:c.cat, sig:c.sig, op:c.op || '', val:c.val || '', remind:c.remind || '' })),
+      durationText: (typeof periodText === 'function' ? periodText(s) : (s.durationText || '—')),
+      updatedAt: Date.now(),
+      pending: true,   // r94：规则变更 / 新增阶段 → 回主页后立即重算，标「重算中」
+    };
+    /* 本页没有的阶段 = 新建（主页据此在规则表末尾追加） */
+    const existInOps = ['potential','new','active','repeat','loyal','vip','dormant','churned'].indexOf(key) > -1;
+    if(isNewStage || !existInOps){
+      if(db.created.indexOf(key) === -1) db.created.push(key);
+    }
+    if(db.deleted.indexOf(key) > -1) db.deleted.splice(db.deleted.indexOf(key), 1);
+    /* 全量阶段顺序（主页 key）：主页据此还原阶段链位置 */
+    db.order = STAGES.map(x => RULES_TO_OPS_KEY[x.key] || x.key);
+    if(document.body) document.body.dataset.stageSync = '1';
+    localStorage.setItem(STAGE_SYNC_KEY, JSON.stringify(db));
+    return key;
+  }catch(_){ return null; }
+}
+
+function openSaveConfirm(s, isNewStage){
+  cfCtx = { s, isNewStage };
+  const n = (s.enter || []).length;
+  const logic = (s.logic || 'AND') === 'OR' ? 'OR（任一命中）' : 'AND（全部命中）';
+  /* 新建阶段的阶段链位置：优先展示「插入到 X 前 / 后」（由主页新建弹窗带入） */
+  const anchor = s._anchorKey ? (STAGES.filter(x => x.key === s._anchorKey)[0] || null) : null;
+  const posText = anchor
+    ? `插入到「<b>${escapeHtml(anchor.name)}</b>」的${s._anchorPos === 'before' ? '前' : '后'}`
+    : (isNewStage
+        ? `按阶段类型自动排到「<b>${s.kind === 'recall' ? '待召回阶段' : '普通阶段'}</b>」的最后一位`
+        : '保持在阶段链中的当前位置');
+  document.getElementById('cfTitle').textContent = isNewStage ? '确认新增并保存该阶段？' : '确认保存该阶段的配置？';
+  document.getElementById('cfBody').innerHTML = [
+    ['阶段名称', escapeHtml(s.name)],
+    ['阶段类型', KIND_FULL[s.kind] || '普通阶段'],
+    ['阶段颜色', `<i class="sw" style="background:${s.colorHex}"></i>${String(s.colorHex).toUpperCase()}`],
+    ['进入条件', n ? `${n} 条 · ${logic}` : '尚未配置'],
+    ['判定周期', periodText(s)],
+    ['阶段链位置', posText]
+  ].map(x => `<div class="cf-row"><span class="k">${x[0]}</span><span class="v">${x[1]}</span></div>`).join('')
+    + `<div class="cf-note">保存后状态为「<b>未启用</b>」，${anchor ? '将按所选位置写入会员旅程阶段链' : (isNewStage ? '将' + posText.replace(/<[^>]+>/g, '') : '保持在当前位置')}；可在「会员旅程」主页点击「启动」；`
+    + `保存后<b>立即按新规则重新计算</b>；重算期间各阶段人数与转化率可能有短时误差，稍后刷新查看。`
+    + (isNewStage ? '本次为<b>首次保存</b>，阶段类型在新建时已确定，保存后不可再修改。' : '阶段类型在新建时已确定，本次仅可更新名称 / 颜色 / 条件 / 判定周期。')
+    + '</div>';
+  document.getElementById('cfMask').classList.add('show');
+}
+function closeSaveConfirm(){ document.getElementById('cfMask').classList.remove('show'); cfCtx = null; }
+function doSave(){
+  const ctx = cfCtx;
+  if(!ctx) return;
+  const s = ctx.s, isNewStage = ctx.isNewStage;
+  draftKey = null;
+  s.state = 'off';
+  const syncedKey = persistStage(s, isNewStage);      // 同步到主页的阶段库
+  backToList(isNewStage
+    ? '已新增「' + s.name + '」，状态为「未启用」；启动后立即重算'
+    : '「' + s.name + '」规则已保存，正在按新规则重新计算');
+}
+
+/* ===== 返回「会员旅程管理」页：保存 / 取消都会离开本页，提示文案随 URL 回带 ===== */
+function listURL(msg, kind){
+  return 'member-lifecycle-ops.html?' + (kind || 'saved') + '=' + encodeURIComponent(msg);
+}
+/* 跳转出口（单独一层，便于自动化断言「点击后去哪个 URL」） */
+function goURL(url){ location.href = url; }
+function backToList(msg, kind){ goURL(listURL(msg, kind)); }
+
+/* 取值未填的条件行（分类 / 字段 / 比较符均为下拉，恒有值，故空白只可能出现在「取值」） */
+function blankCondIndexes(list){
+  const set = new Set();
+  (list || []).forEach((c, i) => {
+    if(isNoSuffix(c.sig)) return;                       // 无后缀条件不需要取值
+    if(!String(c.val == null ? '' : c.val).trim()) set.add(i);
+  });
+  return set;
+}
+function markBlankRows(set){
+  document.querySelectorAll('.cond-row').forEach(row => {
+    const on = set.has(parseInt(row.dataset.i, 10));
+    row.classList.toggle('blank', on);
+    let flag = row.querySelector('.blank-flag');
+    if(on && !flag){
+      flag = document.createElement('span');
+      flag.className = 'row-flag blank-flag';
+      flag.textContent = '取值必填';
+      row.appendChild(flag);
+    } else if(!on && flag){
+      flag.remove();
+    }
+  });
+}
+/* 输入后即时去除该行的空白标记 */
+function clearBlankFlag(row){
+  if(!row) return;
+  row.classList.remove('blank');
+  const f = row.querySelector('.blank-flag');
+  if(f) f.remove();
+}
+
+/* 取消：新建未保存的阶段直接移除（不留空阶段），随后返回管理页 */
+function cancelEdit(){
+  if(draftKey && stageOf(draftKey)){
+    const i = STAGES.findIndex(x => x.key === draftKey);
+    if(i > -1) STAGES.splice(i, 1);
+    draftKey = null;
+    backToList('已取消新建阶段，草稿已移除', 'canceled');
+    return;
+  }
+  backToList('已取消本次修改', 'canceled');
+}
+
+document.getElementById('btnCancel').addEventListener('click', cancelEdit);
+document.getElementById('btnSave').addEventListener('click', () => {
+  const s = stageOf(current);
+  /* 系统固定阶段：仅允许保存展示颜色（进入条件、阶段类型与名称均不可修改） */
+  if(isSystem(s)){
+    cfCtx = { s, isNewStage: false, sysOnly: true };
+    document.getElementById('cfTitle').textContent = '确认保存该阶段的颜色？';
+    document.getElementById('cfBody').innerHTML =
+      `<div class="cf-row"><span class="k">阶段名称</span><span class="v">${escapeHtml(s.name)}</span></div>`
+      + `<div class="cf-row"><span class="k">阶段颜色</span><span class="v"><i class="sw" style="background:${s.colorHex}"></i>${String(s.colorHex).toUpperCase()}</span></div>`
+      + `<div class="cf-note">该阶段为<b>系统固定写入</b>，仅可保存展示颜色，进入条件、阶段类型与名称均不可修改。</div>`;
+    document.getElementById('cfMask').classList.add('show');
+    return;
+  }
+  /* 指定天数时校验统计周期 */
+  if((s.periodType || 'days') === 'days'){
+    const pdv = document.getElementById('cfgPeriod');
+    const pv = pdv ? String(pdv.value).trim() : '';
+    if(!/^[1-9][0-9]*$/.test(pv)){ toast('请填写大于 0 的统计天数'); if(pdv) pdv.focus(); return; }
+    s.period = pv;
+  }
+  /* r74：条件中带「天数」的阈值不得大于统计周期（永久周期不限） */
+  const periodDays = (s.periodType || 'days') === 'days' ? parseInt(s.period, 10)
+    : (s.periodType === 'month' ? 31 : (s.periodType === 'year' ? 366 : 0));
+  if(periodDays > 0){
+    const badDay = (s.enter || []).filter(c => String(c.sig || '').indexOf('天数') > -1
+      && /^[0-9]+$/.test(String(c.val)) && parseInt(c.val, 10) > periodDays)[0];
+    if(badDay){
+      toast('✗ 保存失败：「' + badDay.sig + '」的阈值（' + badDay.val + ' 天）不能大于统计周期（'
+        + periodDays + ' 天），请调整条件取值或统计周期');
+      return;
+    }
+  }
+  const nm = document.getElementById('cfgName');
+  const nmVal = nm ? nm.value.trim() : '';
+  if(nm && !nmVal){ nm.classList.add('need'); toast('请填写阶段名称后再保存'); nm.focus(); return; }
+  if(nm && STAGES.some(x => x.key !== current && x.name === nmVal)){
+    nm.classList.add('need'); toast('已存在同名阶段「' + nmVal + '」，请更换名称'); nm.focus(); return;
+  }
+  /* 校验：进入条件不能为空 */
+  if(!(s.enter && s.enter.length)){
+    toast('✗ 至少保留 1 条进入条件（不允许把条件删空）后再保存');
+    const add = document.getElementById('btnAddCond');
+    if(add) add.focus();
+    return;
+  }
+  /* 先把条件行 DOM 的当前值同步进模型，再做空白校验与重复校验 */
+  syncCondFromDom();
+  const blank = blankCondIndexes(s.enter);
+  if(blank.size){
+    markBlankRows(blank);
+    const first = [...blank].sort((a, b) => a - b)[0];
+    toast('✗ 保存失败：第 ' + (first + 1) + ' 条条件的「取值」未填写，请补充完整后再保存');
+    return;
+  }
+  markBlankRows(new Set());
+  const dup = dupCondIndexes(s.enter);
+  if(dup.size){
+    document.querySelectorAll('.cond-row').forEach(row => {
+      const i = parseInt(row.dataset.i, 10);
+      row.classList.toggle('dup', dup.has(i));
+    });
+    const first = [...dup].sort((a, b) => a - b)[0];
+    const c = (s.enter || [])[first] || {};
+    toast('✗ 保存失败：存在重复条件「' + c.cat + ' · ' + c.sig
+      + (isNoSuffix(c.sig) ? '（无后缀条件）' : ' ' + (c.op || '') + ' ' + (c.val || ''))
+      + '」，请删除或修改后重试');
+    return;
+  }
+  /* 2026-10-19（r53）：任何阶段类型最多 10 个条件 */
+  if((s.enter || []).length > 10){
+    toast('✗ 保存失败：每个阶段最多设置 10 个条件，当前已配置 ' + s.enter.length + ' 个，请删除多余条件');
+    return;
+  }
+  /* 待召回阶段：取值 / 提醒阈值仅允许正整数，且提醒阈值必须与比较符方向相反
+     （条件 ≥ → 阈值必须小于取值；条件 ≤ → 阈值必须大于取值；条件 = 不限） */
+  if(isRecall(s)){
+    const err = recallCondError(s);
+    if(err){ toast('✗ 保存失败：' + err); return; }
+  }
+  /* 保存后状态统一为「未启用」：需在会员旅程主页手动「启动」 */
+  /* 阶段性（阶段链完整性）校验：普通阶段适用；待召回阶段不做阶段性校验 */
+  const chainIdx = STAGES.findIndex(x => x.key === current);
+  const firstIdx = STAGES.findIndex(x => x.key === 'first');
+  if(s.kind === 'normal' && chainIdx > -1 && firstIdx > -1 && chainIdx < firstIdx){
+    const bad = (s.enter || []).filter(c => c.cat === '交易' && /订单|消费|客单价|充值/.test(c.sig))[0];
+    if(bad){
+      toast('✗ 保存失败：阶段性校验未通过——该阶段位于「首消会员」之前，进入条件不应包含消费类门槛（'
+        + bad.cat + ' · ' + bad.sig + (bad.op ? ' ' + bad.op + ' ' + (bad.val || '') : '')
+        + '）；请调整条件，或在主页重新选择阶段位置');
+      return;
+    }
+  }
+  const firstRecallIdx = (function(){
+    for(let i = 0; i < STAGES.length; i++){ if(STAGES[i].kind === 'recall') return i; }
+    return -1;
+  })();
+  if(s.kind === 'normal' && chainIdx > -1 && firstRecallIdx > -1 && chainIdx > firstRecallIdx){
+    toast('✗ 保存失败：阶段性校验未通过——普通阶段不能位于「待召回阶段」之后；请调整阶段类型或阶段位置');
+    return;
+  }
+  /* 2026-10-19（r59）进阶性校验：相邻普通阶段的判据门槛必须单调递增、统计周期不得缩短 */
+  if(s.kind === 'normal'){
+    const adv = advanceIssues();
+    if(adv.length){
+      toast('✗ 保存失败：进阶性校验未通过——' + adv[0] + '；请调整条件取值或统计周期后重试');
+      return;
+    }
+  }
+  /* 校验通过 → 二次确认后再落地 */
+  openSaveConfirm(s, draftKey === current);
+});
+
+document.getElementById('cfOk').addEventListener('click', () => {
+  const ctx = cfCtx;
+  if(ctx && ctx.sysOnly){
+    const st = ctx.s;
+    closeSaveConfirm();
+    backToList('「' + st.name + '」阶段颜色已保存；该阶段为系统固定写入，其余配置不可修改');
+    return;
+  }
+  doSave();
+});
+document.getElementById('cfMask').addEventListener('mousedown', e => {
+  if(e.target === document.getElementById('cfMask')) closeSaveConfirm();
+});
+
+renderNav();
+renderPanel();
+bindPanel();
+renderPicker();
+
+/* 从「会员旅程」主页的【新建阶段】进入：直接创建草稿并打开编辑页
+   （anchor/pos 指定插入位置，kind 指定阶段类型：normal / recall） */
+(function(){
+  const q = new URLSearchParams(location.search);
+  if(q.get('new') === '1'){
+    startCreate(q.get('anchor') || '', q.get('pos') || 'after', q.get('kind') || 'normal');
+  }
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.k-add{background:#FD9026;color:#fff;}
+.k-opt{background:#FFF4E5;color:#B45309;border:1px solid #F8C988;}
+.k-later{background:#fff;color:#B45309;border:1px dashed #F8C988;}
+
+
+
+
+
+
+
+
+
+
+
+
+</style>
+
+<!-- ===== 本轮变动汇总悬浮窗（r39） ===== -->
+
+<!-- PD_BEGIN 产品说明 / 页面改动（build 脚本生成，勿手改） -->
+<style>
+.pd-fab{position:fixed;right:22px;bottom:22px;z-index:12900;height:38px;padding:0 14px 0 12px;
+  display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E6E8EC;border-radius:19px;
+  box-shadow:0 6px 18px rgba(17,24,39,.14);cursor:pointer;transition:all .18s;user-select:none;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
+  font-size:12.5px;line-height:1;color:#4B5563}
+.pd-fab:hover{border-color:#FD9026;color:#B45309;box-shadow:0 6px 20px rgba(253,144,38,.22)}
+.pd-fab i{width:7px;height:7px;border-radius:50%;background:#FD9026;display:block;box-shadow:0 0 0 3px rgba(253,144,38,.14)}
+.pd-fab .ct{font-size:10.5px;color:#B45309;background:#FFF4E5;border:1px solid #F8C988;border-radius:9px;
+  padding:1px 5px;line-height:1;margin-left:1px}
+.pd-fab.on{border-color:#FD9026;background:#FFF9F3}
+.pd-fab{cursor:grab;touch-action:none;transition:border-color .18s,color .18s,box-shadow .18s,background .18s}
+.pd-fab.dragging{cursor:grabbing;transition:none;box-shadow:0 8px 22px rgba(17,24,39,.22)}
+.pd-mask{position:fixed;inset:0;background:rgba(17,24,39,.26);z-index:12990;opacity:0;pointer-events:none;
+  transition:opacity .22s}
+.pd-mask.on{opacity:1;pointer-events:auto}
+.pd-dw{position:fixed;top:0;right:0;bottom:0;width:452px;max-width:94vw;background:#fff;z-index:13000;
+  border-radius:12px 0 0 12px;box-shadow:-10px 0 36px rgba(17,24,39,.16);transform:translateX(102%);
+  transition:transform .26s cubic-bezier(.32,.72,.28,1);display:flex;flex-direction:column;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
+  font-size:13px;line-height:1.65;color:#1F2937;text-align:left}
+.pd-dw.on{transform:none}
+.pd-hd{padding:17px 20px 13px;border-bottom:1px solid #F0F1F3;display:flex;align-items:flex-start;gap:10px}
+.pd-h1{font-size:15px;font-weight:600;letter-spacing:.2px}
+.pd-sub{margin-top:4px;font-size:11.5px;color:#9CA3AF}
+.pd-x{margin-left:auto;flex:none;width:28px;height:28px;border:0;background:#F5F6F8;border-radius:7px;
+  color:#6B7280;cursor:pointer;font-size:13px;line-height:1;font-family:inherit}
+.pd-x:hover{background:#EDEFF2;color:#1F2937}
+.pd-tabs{display:flex;gap:24px;padding:0 20px;border-bottom:1px solid #F0F1F3;flex:none}
+.pd-tab{position:relative;border:0;background:0;padding:11px 0;font-size:13px;color:#6B7280;cursor:pointer;
+  display:flex;align-items:center;gap:6px;font-family:inherit}
+.pd-tab.on{color:#B45309;font-weight:600}
+.pd-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#FD9026;border-radius:2px}
+.pd-tab .c{font-size:11px;color:#9CA3AF;background:#F5F6F8;border-radius:8px;padding:0 5px;line-height:15px}
+.pd-tab.on .c{color:#B45309;background:#FFF4E5}
+.pd-bd{flex:1;overflow-y:auto;padding:14px 20px 24px;overscroll-behavior:contain}
+.pd-bd::-webkit-scrollbar{width:6px}
+.pd-bd::-webkit-scrollbar-thumb{background:#E3E5E8;border-radius:3px}
+.pd-tip{font-size:11.5px;color:#9CA3AF;line-height:1.7;margin-bottom:10px}
+.pd-r{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed #F2F3F5;align-items:flex-start}
+.pd-r:last-child{border-bottom:0;padding-bottom:2px}
+.pd-no{flex:none;width:28px;text-align:right;font-family:ui-monospace,Menlo,monospace;
+  font-size:11.5px;line-height:1.85;color:#C3C7CE}
+.pd-rt{font-size:12.5px;color:#374151;line-height:1.75}
+.pdk{display:inline-block;font-size:10.5px;line-height:16px;padding:0 6px;border-radius:3px;
+  margin-right:6px;vertical-align:1px;white-space:nowrap;font-weight:400}
+.pdk-add{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
+.pdk-opt{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
+.pdk-later{background:#F3F4F6;color:#6B7280;border:1px solid #E5E7EB}
+.pdk-ui{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
+.pdk-rule{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
+.pdk-fix{background:#FEF2F2;color:#B91C1C;border:1px solid #FBD5D5}
+.pdk-doc{background:#F0FDF4;color:#15803D;border:1px solid #BBF7D0}
+.pdk-data{background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE}
+.pd-v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 9px}
+.pd-v:first-child{margin-top:2px}
+.pd-v .v{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:600;color:#B45309;
+  background:#FFF4E5;padding:4px 7px;border-radius:5px;line-height:1}
+.pd-v .d{font-size:11px;color:#9CA3AF;font-family:ui-monospace,Menlo,monospace}
+.pd-v .t{font-size:12px;color:#4B5563;font-weight:600;width:100%;line-height:1.6}
+.pd-c{background:#FAFBFC;border:1px solid #F0F1F3;border-radius:8px;padding:11px 12px;margin-bottom:9px}
+.pd-co{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;margin-bottom:7px;
+  display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+.pd-l{display:flex;gap:7px;font-size:12px;line-height:1.72;color:#4B5563;margin-top:3px}
+.pd-l b{flex:none;width:36px;color:#9CA3AF;font-weight:400}
+.pd-l.af{color:#166534}
+.pd-l.af b{color:#15803D}
+.pd-l.wh{color:#6B7280}
+.pd-ft{display:flex;gap:9px;padding:12px 20px;border-top:1px solid #F0F1F3;background:#FCFCFD;flex:none}
+.pd-ft a{flex:1;text-align:center;font-size:12px;color:#B45309;background:#fff;border:1px solid #F1E4D6;
+  border-radius:6px;padding:7px 0;text-decoration:none}
+.pd-ft a:hover{border-color:#FD9026;background:#FFF9F3}
+.pd-empty{font-size:12.5px;color:#9CA3AF;padding:34px 0;text-align:center}
+.pd-g{border:1px solid #F0F1F3;border-radius:8px;padding:10px 12px;margin-bottom:9px;background:#fff}
+.pd-gt{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
+.pd-gs{font-size:11.5px;color:#9CA3AF;line-height:1.6;margin-top:3px}
+.pd-gl{margin:7px 0 0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
+.pd-gl li{margin-bottom:3px}
+.pd-gtest{margin-top:8px;padding:6px 8px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;font-size:11.5px;color:#166534;line-height:1.65}
+.pd-gtest b{color:#15803D;margin-right:4px}
+.pd-spec{margin-top:9px;border-top:1px dashed #F1E4D6;padding-top:9px}
+.pd-spech{font-size:11.5px;font-weight:600;color:#B45309;line-height:1.5;margin-bottom:7px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pd-spech span{font-weight:400;font-size:10.5px;color:#9CA3AF}
+.pd-sp{margin-bottom:9px}
+.pd-sp:last-child{margin-bottom:0}
+.pd-sph{font-size:12px;font-weight:600;color:#374151;line-height:1.55;margin-bottom:3px;padding-left:7px;border-left:2px solid #FD9026}
+.pd-spl{margin:0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
+.pd-spl li{margin-bottom:3px}
+@media (max-width:760px){.pd-fab{right:14px;bottom:14px}}
+</style>
+<div class="pd-fab" id="pdFab" role="button" tabindex="0" aria-label="打开产品说明"><i></i><span>产品说明</span><span class="ct" id="pdFabCt">0</span></div>
+<div class="pd-mask" id="pdMask"></div>
+<aside class="pd-dw" id="pdDw" role="dialog" aria-modal="false" aria-label="产品说明与页面改动">
+  <div class="pd-hd">
+    <div><div class="pd-h1">产品说明</div><div class="pd-sub" id="pdSub"></div></div>
+    <button class="pd-x" id="pdX" aria-label="关闭">&#10005;</button>
+  </div>
+  <div class="pd-tabs">
+    <button class="pd-tab on" data-t="rule">本页规则<span class="c" id="pdC1">0</span></button>
+    <button class="pd-tab" data-t="pchg">本页改动<span class="c" id="pdC3">0</span></button>
+    <button class="pd-tab" data-t="chg">页面改动<span class="c" id="pdC2">0</span></button>
+  </div>
+  <div class="pd-bd" id="pdBd"></div>
+  <div class="pd-ft">
+    <a href="docs/rules.html" target="_blank" rel="noopener">完整规则清单 208 条</a>
+    <a href="docs/changes.html" target="_blank" rel="noopener">完整变更台账</a>
+  </div>
+</aside>
+<script>
+var PD = {"n":"阶段规则配置","r":[["7","add","普通阶段与待召回阶段预置一套默认进入规则（建议值，允许品牌方删除）"],["25","add","进入条件字段池共 5 类：互动 / 交易 / 风险 / 事件 / 关系，字段与取值口径见交互说明字段清单"],["26","add","待召回阶段提醒阈值：取值方向必须与比较符相反（≥ 时阈值更小、≤ 时阈值更大），取值与阈值仅允许正整数"],["27","add","阶段进入条件上限 10 条：添加按钮与保存双重拦截，条件组标题实时显示「已配置 N / 10」"],["38","add","阶段进入条件比较符只有 ≥ / ≤ / = 三个"],["39","add","复购会员默认条件使用「浏览商品详情页次数」；登录天数类口径由「风险 · 无登录天数」表达"],["40","add","阶段判定为进阶式：从高到低匹配、命中即停、允许跨级晋升、降级不设观察期；保存时校验相邻普通阶段门槛递增与周期不缩短"],["45","add","阶段判定只按「从高到低匹配、命中即停」；待召回阶段不加历史阶段前置"],["46","add","系统阶段不设自动退出：新注册 / 首消只在命中更高阶段条件时向上流转"],["51","add","会员旅程只有进入条件、没有退出条件：数据层无 leave 字段，配置规则表表头为「判定周期」"],["55","add","事件口径统一为「订单完结」：阶段判定与画布触发都以订单完结（交易完成）为准，与结算口径一致"],["61","add","「添加企微成员（个）」口径：统计周期内成功添加为企微好友的会员去重人数"],["62","add","社交类字段为「添加企微成员（个）」与「分享内容次数」"],["63","add","交易类退单口径为「退单次数」与「退单金额」，时间窗由阶段判定周期表达"],["64","add","字段口径：「小程序登录次数」按天去重，同一天多次登录只计 1 次，指标值取有登录天数（字段旁「?」悬停可见）"],["65","add","字段口径：「活动参与次数」只统计商城营销中的商城玩法活动（17 类），短信 / 企微 / 线下门店活动不计入"],["66","add","字段口径：「分享内容次数」只统计小程序内分享（好友 / 群 / 朋友圈），一天多次算一次，取有分享天数"],["76","add","四个普通阶段按 RFM 三维度（订单数 F + 累计消费金额 M + 客单价）逐级递增：活跃 / 复购 / 忠诚 / 高价值对应一般价值 / 重要保持 / 重要发展 / 重要价值客户"],["77","add","待召回阶段阈值：休眠「无消费行为天数 ≥ 90 或 无登录天数 ≥ 45」（提醒 20），流失「无消费行为天数 ≥ 180 且 无登录天数 ≥ 90」（提醒 30）"],["78","add","四档门槛取值：客单价 ¥500 / ¥800 / ¥1,200 / ¥2,000，累计消费金额 ¥1,000 / ¥5,000 / ¥10,000 / ¥20,000，订单数 1 / 3 / 5 / 6（分别对齐潜力客户下限 / 转忠实升级线 / 忠实客户中上部 / VIP 硬性标准）"],["79","add","默认规则三个条件：订单数 / 累计消费金额 / 客单价，与 RFM 三个维度一一对应；「分销行为」不进入默认条件，并已移出条件字段池"],["85","add","阶段规则配置页顶部无说明性区块，进入任一阶段规则即直接展示进入条件；RFM 分层口径与四档取值依据在交付文档（交互说明 ⑬ / 后端补遗 63）与四个阶段的条件本身"],["86","add","「进入条件配置」卡片头只有标题；判定口径（从高到低、命中即停、允许跨级、降级不设观察期）与 RFM 分工写在交付文档，保存时的进阶性校验仍拦截门槛倒挂"],["91","add","潜客 / 新注册会员 / 首消会员 3 个系统阶段无判定周期：条件卡有「无判定周期」标签，配置规则表判定周期列显示「—」"],["92","add","潜客口径：销售线索中未进行注册的用户，系统按【销售线索】的线索行为定义规则写入；注册成功后自动流转至「新注册会员」"],["93","add","「销售线索」设置页（sales-leads-config，1:1 复刻晓柚 ROS 后台）：开关、优先原则、系统自动分配 30 分、跟进方式判断、客活归属、线索行为定义规则（6 项）"],["97","add","保存校验：条件中带「天数」的阈值不得大于统计周期（自然月按 31 天、自然年按 366 天折算，「永久」不限）"],["141","opt","会员旅程进入条件的字段池收敛：「事件」分类移除「分销行为」，只剩完成注册 / 领取优惠券"],["200","opt","产品说明抽屉新增「本页改动」页签（位于「本页规则」与「页面改动」之间）：只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）——按变动区域分组列出区域名称、位置（页面区块 / 选择器）、改后逻辑要点与测试要点；未纳入 2.0 变动范围的页面显示空态提示；数据源 docs/_page_changes.json，随 _build_page_docs.py 重建注入各页 PD 数据（m 字段），页签计数为变动范围组数；变动组可附「完整逻辑说明」小节（spec，见第 206 条），供开发按完整逻辑重建"]],"m":[],"c":[{"v":"2.0.27","dt":"2026-12-18","t":"进行中画布可改除开始时间外全部内容并支持返回上一级配置；商品波段确认式编辑与删除二次确认；产品说明新增「本页改动」页签","it":[["ui","界面","产品说明抽屉 · 新增「本页改动」页签（本页变动范围 + 改后详细逻辑）","右下角【产品说明】抽屉只有「本页规则」与「页面改动」两个页签：本页规则是规则条文，页面改动是逐轮台账（改前 / 改后 / 为什么），开发与测试需跨多个轮次自行拼出本页最终逻辑；","页签顺序改为「本页规则 / 本页改动 / 页面改动」：新增「本页改动」页签按变动区域分组只展示本页 2.0 产生的变动范围（区域名称 + 位置）与变动后的详细逻辑要点 + 测试要点（供开发对照实现、测试编写用例）；未纳入 2.0 变动的页面显示空态；数据源 docs/_page_changes.json（12 页 34 组），随 _build_page_docs.py 注入 PD.m 字段；","开发与测试需要一页看清「本页改到哪些区域、改完后的完整逻辑是什么、怎么验」，逐轮台账不利于直接对照实现与写用例"]]},{"v":"2.0.0","dt":"2026-12-03","t":"2.0 基线建立","it":[["ui","界面","原型站 18 页（会员旅程 4 页 + 营销画布 11 页 + 会员标签 / 订单 / 销售线索 3 页）","页面右下角挂「规则速查」悬浮按钮与 171 条规则面板；底部有「原型工具」浮窗（可隐藏二期内容）；部分分析区块列为二期","三类元素全部移除，页面只剩界面本身；二期功能区块保留，不再加开发阶段标注（2.0.3 起以每页右下角【产品说明】只读抽屉替代，见 2.0.3）","2.0 的原型是「系统现状 + 待迭代界面」的干净基线，说明性内容外移到文档，避免把 1.0 的改造痕迹带进新一轮设计"]]}]};
+(function(){
+  var d = PD, dw = document.getElementById('pdDw'), mk = document.getElementById('pdMask'),
+      bd = document.getElementById('pdBd'), fab = document.getElementById('pdFab');
+  var KM = {add:'新增', opt:'优化', later:'待定'};
+  var TM = {ui:'界面', rule:'规则', fix:'修复', doc:'文档', data:'数据'};
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var nChg = d.c.reduce(function(a, x){ return a + x.it.length; }, 0);
+  document.getElementById('pdSub').textContent = d.n + ' · 2.0 基线 2026-12-03';
+  document.getElementById('pdC1').textContent = d.r.length;
+  document.getElementById('pdC2').textContent = nChg;
+  document.getElementById('pdC3').textContent = d.m.length;
+  document.getElementById('pdFabCt').textContent = d.r.length ? d.r.length : nChg;
+
+  function renderRules(){
+    if(!d.r.length){ return '<div class="pd-empty">本页未单独挂规则条目。<br>可切到「本页改动」看本页 2.0 的变动范围与改后逻辑，<br>或到完整规则清单按关键词检索。</div>'; }
+    var h = '<div class="pd-tip">编号与《现行规则清单》一致，只列与本页相关的条目。</div>';
+    d.r.forEach(function(x){
+      h += '<div class="pd-r"><span class="pd-no">' + x[0] + '</span><div class="pd-rt">'
+         + '<span class="pdk pdk-' + x[1] + '">' + (KM[x[1]] || x[1]) + '</span>' + esc(x[2]) + '</div></div>';
+    });
+    return h;
+  }
+  function renderPchg(){
+    if(!d.m || !d.m.length){ return '<div class="pd-empty">本页 2.0 暂无变动逻辑（未纳入 2.0 变动范围）。<br>可切到「页面改动」查看其它轮次记录。</div>'; }
+    var h = '<div class="pd-tip">只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）。</div>';
+    d.m.forEach(function(g, gi){
+      h += '<div class="pd-g"><div class="pd-gt"><span class="pdk pdk-opt">范围 ' + (gi + 1) + '</span>' + esc(g[0]) + '</div>';
+      if(g[1]) h += '<div class="pd-gs">位置：' + esc(g[1]) + '</div>';
+      h += '<ul class="pd-gl">' + (g[2] || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      if(g[4] && g[4].length){
+        h += '<div class="pd-spec"><div class="pd-spech">完整逻辑说明<span>供开发按此重新开发（数据口径 / 公式与阈值 / 展示与交互 / 边界处理）</span></div>';
+        g[4].forEach(function(sec){
+          h += '<div class="pd-sp"><div class="pd-sph">' + esc(sec.h) + '</div><ul class="pd-spl">'
+             + (sec.items || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+        });
+        h += '</div>';
+      }
+      if(g[3]) h += '<div class="pd-gtest"><b>测试要点</b>' + esc(g[3]) + '</div>';
+      h += '</div>';
+    });
+    return h;
+  }
+  function renderChg(){
+    if(!d.c.length){ return '<div class="pd-empty">本页在 2.0 暂无改动记录。</div>'; }
+    var h = '<div class="pd-tip">只列改动落点在本页的条目，按轮次倒序。</div>';
+    d.c.forEach(function(r){
+      h += '<div class="pd-v"><span class="v">v' + r.v + '</span><span class="d">' + r.dt + '</span>'
+         + '<span class="t">' + esc(r.t) + '</span></div>';
+      r.it.forEach(function(it){
+        h += '<div class="pd-c"><div class="pd-co"><span class="pdk pdk-' + it[0] + '">' + (TM[it[0]] || it[1]) + '</span>'
+           + esc(it[2]) + '</div>'
+           + '<div class="pd-l"><b>改前</b><span>' + esc(it[3]) + '</span></div>'
+           + '<div class="pd-l af"><b>改后</b><span>' + esc(it[4]) + '</span></div>'
+           + '<div class="pd-l wh"><b>为什么</b><span>' + esc(it[5]) + '</span></div></div>';
+      });
+    });
+    return h;
+  }
+  var cur = 'rule';
+  function paint(){
+    bd.innerHTML = cur === 'rule' ? renderRules() : (cur === 'pchg' ? renderPchg() : renderChg());
+    bd.scrollTop = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
+      b.classList.toggle('on', b.dataset.t === cur);
+    });
+  }
+  function open(t){
+    if(t) cur = t;
+    paint(); dw.classList.add('on'); mk.classList.add('on'); fab.classList.add('on');
+  }
+  function close(){ dw.classList.remove('on'); mk.classList.remove('on'); fab.classList.remove('on'); }
+  /* 胶囊可拖动：按住拖到任意位置（自动吸边留 6px），位置记在 localStorage，各页沿用；轻点仍是打开说明 */
+  var fabMoved = false;
+  (function(){
+    var KEY = 'pdFabPos_v1', dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    function place(x, y){
+      var w = fab.offsetWidth, h = fab.offsetHeight;
+      x = Math.max(6, Math.min(x, window.innerWidth - w - 6));
+      y = Math.max(6, Math.min(y, window.innerHeight - h - 6));
+      fab.style.left = x + 'px'; fab.style.top = y + 'px';
+      fab.style.right = 'auto'; fab.style.bottom = 'auto';
+    }
+    try{
+      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if(saved && typeof saved.x === 'number' && typeof saved.y === 'number'){
+        if(saved.vw === window.innerWidth && saved.vh === window.innerHeight) place(saved.x, saved.y);
+      }
+    }catch(e){}
+    window.addEventListener('resize', function(){
+      if(fab.style.left !== '') place(parseFloat(fab.style.left), parseFloat(fab.style.top));
+    });
+    fab.addEventListener('pointerdown', function(e){
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      var r = fab.getBoundingClientRect();
+      dragging = true; fabMoved = false; sx = e.clientX; sy = e.clientY;
+      ox = e.clientX - r.left; oy = e.clientY - r.top;
+      try{ fab.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    fab.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      if(!fabMoved && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 4) return;
+      if(!fabMoved) fab.classList.add('dragging');
+      fabMoved = true; e.preventDefault();
+      place(e.clientX - ox, e.clientY - oy);
+    });
+    function endDrag(){
+      if(!dragging) return;
+      dragging = false; fab.classList.remove('dragging');
+      if(fabMoved){
+        try{ localStorage.setItem(KEY, JSON.stringify({ x: parseFloat(fab.style.left), y: parseFloat(fab.style.top), vw: window.innerWidth, vh: window.innerHeight })); }catch(err){}
+      }
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', endDrag);
+  })();
+  fab.addEventListener('click', function(){ if(fabMoved){ fabMoved = false; return; } dw.classList.contains('on') ? close() : open('rule'); });
+  fab.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open('rule'); } });
+  document.getElementById('pdX').addEventListener('click', close);
+  mk.addEventListener('click', close);
+  Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
+    b.addEventListener('click', function(){ cur = b.dataset.t; paint(); });
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+  paint();
+})();
+</script>
+<!-- PD_END -->
+</body>
+</html>
