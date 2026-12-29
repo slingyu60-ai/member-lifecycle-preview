@@ -1245,6 +1245,10 @@
     }).join('');
     tbl.innerHTML = head + '<tbody>' + body + '</tbody>';
     /* 关键结论随区间重算（原为写死的两条） */
+    const lastV = r => { const v = vsOf(r); return v[v.length - 1]; };
+    const strong = HEAT_ROWS.slice().sort((a, b) => lastV(b) - lastV(a))[0];
+    const drop1 = HEAT_ROWS.slice().sort((a, b) => (vsOf(b)[0] - vsOf(b)[1]) - (vsOf(a)[0] - vsOf(a)[1]))[0];
+    const d1 = numText(+(vsOf(drop1)[0] - vsOf(drop1)[1]).toFixed(1));
     document.getElementById('heatNotes').innerHTML =
       `<div>最大漏量发生在 <b>${drop1.name} M0 → M1（流失 ${d1}%）</b></div>`
       + `<div>对比：<span class="ok">${strong.name} M${kmax} 仍保持 ${numText(lastV(strong))}% 留存</span></div>`;
@@ -1303,6 +1307,7 @@
   function renderMini(){
     const scope = document.getElementById('miniScope').value || 'all';
     const list = MINI_MAP[scope] || MINI_MAP.all;
+    const rk = rcDays / 90;
     document.getElementById('miniFunnel').innerHTML = list.map((m, i) => `
       <div class="mf-row mf-${i}" style="width:${m.w}%;animation-delay:${i * 80}ms">
         <div class="mf-n">${fmt(sc(Math.max(1, Math.round(m.n * rk))))}</div>
@@ -1310,7 +1315,6 @@
           ${m.l === '稳定留存' ? `<span class="q" onclick="event.stopPropagation();this.classList.toggle('on')">?<span class="q-tip"><b>稳定留存定义：</b>${keepDefText()}</span></span>` : ''}
         </div>
       </div>`).join('');
-    const rk = rcDays / 90;
     const first = list[0].n, keep = list[4].n;
     const naturalBack = Math.max(1, Math.round((scope === 'lost' ? 142 : (scope === 'dormant' ? 386 : 528)) * rk));
     const rate = (keep / first * 100).toFixed(1);
