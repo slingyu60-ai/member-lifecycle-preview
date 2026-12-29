@@ -52,7 +52,7 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <tr><td></td><td>阶段上限计数</td><td>含 3 个系统阶段（<code>阶段总数 9 / 10</code>）</td><td><b>仅自定义阶段计数</b>（<code>自定义阶段 6 / 10</code>），3 个系统阶段不占名额</td></tr>
 <tr><td></td><td>全局统计口径设置</td><td>无</td><td>新增【全局统计口径设置】弹窗（租户级客单价 AOV 剔除：① 0 元/赠品/积分兑换单默认勾选；② 实付 &lt; N 元默认 100 正整数）；写变更记录 <code>config</code> 并后台异步重算</td></tr>
 <tr><td></td><td>KPI 口径与刷新说明</td><td>未限定滚动窗口；最高阶段固定「高价值会员占比 / 目标 10%」；实时计算</td><td>转化率 / 流失召回率统一<b>滚动最近 30 天</b>（期初去重分母）；最高阶段<b>动态取已启用普通阶段最高阶</b>，副文案改为 <code>vs 上月</code>；数据戳改为「事件实时 + 每日 00:00~05:00 离线校准」</td></tr>
-<tr><td></td><td>排序与单调性校验</td><td>待召回阶段不可排序</td><td>普通阶段与待召回阶段<b>各自组内独立排序</b>；普通阶段保存前硬拦截周期倒挂、<code>forever</code> 排在 <code>days</code> 前及 AND 同字段非严格递进；OR 或无共同字段弹窗强风险确认</td></tr>
+<tr><td></td><td>排序与单调性校验</td><td>待召回阶段不可排序</td><td>普通阶段与待召回阶段<b>各自组内独立排序</b>；采用确定性 <code>First-Match</code>；仅硬拦截数学可证的 <code>Satisfy(low) ⊆ Satisfy(high)</code> 集合蕴含；复杂组合重算后若为 0 人挂「0 人命中」温和角标</td></tr>
 <tr><td></td><td>删除 / 暂停阶段</td><td>都不命中归入「潜客」；不校验画布引用</td><td>都不命中回落至「新注册会员」（无订单）或「首消会员」（有订单），<b>不回潜客</b>；删除按画布状态分级拦截（进行中/未开始硬拦截；草稿/已暂停确认后标红失效；已结束软删）；暂停提醒进行中画布</td></tr>
 <tr><td></td><td>活跃 / 复购默认条件</td><td>含「互动 · 浏览商品详情页 / 活动参与次数」</td><td>移除互动条件，仅保留交易条件（订单数、累计消费金额、客单价）</td></tr>
 <tr><td></td><td>变更记录</td><td>仅 4 类</td><td>新增 <code>config</code>（口径配置）分类与系统升级迁移记录（自然月→30 天、自然年→365 天）</td></tr>
@@ -60,10 +60,10 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <tr><td></td><td>关系类字段</td><td>未纳入 <code>NO_REMIND</code></td><td>4 个关系字段（关联/变更导购、关联/变更店铺）加入 <code>NO_REMIND</code>（无提醒阈值）</td></tr>
 <tr><td></td><td>企微成员口径</td><td>模糊描述</td><td>明确为 <code>COUNT DISTINCT staff_id</code>（去重企微员工/导购人数）</td></tr>
 <tr><td></td><td>统计周期类型</td><td>指定天数 / 自然月 / 自然年 / 永久</td><td><b>仅保留「滚动最近 N 天」与「永久」</b>；存量 <code>month → 30 天</code>、<code>year → 365 天</code> 自动迁移</td></tr>
-<tr><td></td><td>周期与阈值校验</td><td>仅匹配字段名含「天数」</td><td>覆盖 <code>无消费行为天数 / 无登录天数 / 小程序登录次数 / 分享内容次数</code>；<code>forever</code> 视作 <code>Infinity</code></td></tr>
+<tr><td></td><td>周期与阈值校验</td><td>仅匹配字段名含「天数」</td><td>仅覆盖按天去重计数的 <code>小程序登录次数 / 分享内容次数</code>（无行为天数不受阶段 <code>period</code> 上限约束）；<code>forever</code> 视作 <code>Infinity</code></td></tr>
 <tr><td></td><td>条件重复检测</td><td>`cat\</td><td>sig\</td><td>op\</td><td>val` 全一致才算重复</td><td>**`cat\</td><td>sig` 同字段即重复**（单阶段内同字段不可重复配置）</td></tr>
 <tr><td></td><td>保存状态 Bug 修复</td><td>编辑已有阶段保存也被重置为 <code>off</code></td><td><b>修复</b>：仅新建保存为「未启用（<code>off</code>）」；编辑<b>保持原状态</b>（已启用则次日 <code>00:00~05:00</code> 离线重算，<b>不触发营销画布</b>）</td></tr>
-<tr><td></td><td>递进风险提示</td><td>无</td><td>OR 关系或与相邻阶段无共同字段时，保存确认弹窗给出强风险提示</td></tr>
+<tr><td></td><td>递进风险提示</td><td>无</td><td>去掉打扰式黄色风险框，改用 <code>First-Match</code> + 集合蕴含可证子集硬拦截</td></tr>
 <tr><td></td><td>上限计数与 Key 映射</td><td>含系统阶段；有 <code>RULES_TO_OPS_KEY</code></td><td>仅自定义阶段 <code>≤ 10</code>；移除 <code>RULES_TO_OPS_KEY</code></td></tr>
 <tr><td><b>全景看板</b>&lt;br&gt;<code>member-lifecycle-dashboard.html</code></td><td>AI 建议区块（7 块）</td><td><code>heatAdvice / fnAdvice / miniAdvice / stayAdvice / flowAdvice / contribAdvice / raAdvice</code> + 导出 AI 样式</td><td><b>全部移除，整体延至 3.0</b></td></tr>
 <tr><td></td><td>时间筛选</td><td>3 处自定义日期选择器 + <code>FLOW_DIMS</code> 3 档</td><td>统一收敛为 <b>5 档固定统计桶</b>（近 7 / 30 / 90 / 180 / 365 天，默认近 90 天），避免全表扫描</td></tr>
@@ -99,7 +99,7 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <tr><td>3</td><td>致命</td><td>时间流逝是否触发画布</td><td><code>source</code> 扩为 3 枚举：<code>behavior</code>（触发画布）/ <code>time_decay</code>（仅触发待召回画布）/ <code>config_recalc</code>（绝不触发画布）</td></tr>
 <tr><td>4</td><td>致命</td><td>动态阶段 vs 固定 9 列</td><td>所有快照与预计算表改用 <b><code>stage_key</code> 纵表按行存</b>，接口动态返回 <code>stage_meta[]</code></td></tr>
 <tr><td>5</td><td>重要</td><td>普通 vs 待召回优先级</td><td><b>选项 B（普通阶段优先）</b>；无消费/无登录天数 <code>NULL</code> 兜底取 <code>register_time</code></td></tr>
-<tr><td>6</td><td>重要</td><td>门槛递进校验与体验</td><td>引擎采用确定性 <b><code>First-Match</code></b>；保存/排序去掉打扰式黄色风险框，仅硬拦截 100% 可证的绝对吞没（均 <code>AND</code> + 同比较符 + 高阶周期 ≤ 低阶周期但阈值未更严）；<b>配置过程不实时试算</b>，仅异步重算后对启用且人数为 0 的普通阶段挂 <b><code>0 人命中</code></b> 温和角标</td></tr>
+<tr><td>6</td><td>重要</td><td>门槛递进校验与体验</td><td>引擎采用确定性 <b><code>First-Match</code></b>；保存/排序去掉打扰式黄色风险框，仅硬拦截数学可证的 <code>Satisfy(low) ⊆ Satisfy(high)</code> 集合蕴含（反例 <code>high=30d≥5 vs low=90d≥10</code> 不误拦；客单价仅同窗口可比；无行为天数不受 <code>period</code> 上限限制）；<b>配置过程不实时试算</b>，仅异步重算后对启用且人数为 0 的普通阶段挂 <b><code>0 人命中</code></b> 温和角标</td></tr>
 <tr><td>7</td><td>重要</td><td>KPI / 留存 / 漏斗口径</td><td>主页 KPI 统一为期初 <code>T-30</code> 去重 Cohort 口径；热力图分母固定为 <code>M0</code> 当月进入队列；漏斗取消「必然递减」假设，倒挂标 <code>!</code></td></tr>
 <tr><td>8</td><td>重要</td><td>召回归因 / 成本 / 成熟期</td><td>归因窗口 <code>[touch_at, touch_at + 30d)</code> <b>Last-Touch</b>；自然回流与主页总召回严格对账；成本用<b>已核销券实际抵扣成本</b>；未满 30 天批次整批置灰</td></tr>
 <tr><td>9</td><td>重要</td><td>退款回冲口径</td><td>部分退款减金额不减单数；全额退款减单数归 0；跨期冲减归<b>退款完结日</b>；已关账月度固化表不回溯</td></tr>
@@ -109,14 +109,17 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <tr><td>13</td><td>重要</td><td>灰度勾稽公式</td><td>后端验收公式修正为 <code>SUM(all_registered_stages_cnt) + pending_recalc_cnt == total_registered_members</code>；重算期间前端允许显示「重算中」</td></tr>
 <tr><td>14</td><td>一般</td><td>文档与审计 SLA 统一</td><td>全文统一为「<b>后台异步队列重算（大租户最迟次日 <code>00:00~05:00</code> 离线窗口完成）</b>」</td></tr>
 </tbody></table></div></div><div class="card spec-doc" id="01-page-inventory"><h1>01 · 会员旅程 2.0 页面清单与跨子项目交互边界（6 页）</h1>
-<p>本子项目所属 6 个原版原型页均原封不动归档于 <code>../prototype/</code>，专属入口页为 <a href="../entry.html">../prototype/entry.html</a>。</p>
+<p>本子项目所属 6 个原型页位于 <code>../prototype/</code>，专属入口页为 <a href="../entry.html">../prototype/entry.html</a>。</p>
+<blockquote>
+<p><b>动态阶段约定</b>：当前预置模板含 3 个系统阶段（<code>potential / newreg / first</code>，不占名额）+ 4 个普通阶段 + 2 个待召回阶段（自定义 <code>6 / 10</code>）；所有列表、看板、漏斗、热力图、步骤条与接口一律按 <b><code>stage_meta[]</code> 动态渲染</b>，不得将预置数量写死为固定常量。</p>
+</blockquote>
 <hr>
 <h2>一、会员旅程核心页（4 页）</h2>
-<div class="tbl-wrap"><table><thead><tr><th>#</th><th>页面名称</th><th>本地原型文件</th><th>核心作用</th><th>2.0 关键改动与规范</th></tr></thead><tbody>
-<tr><td>1</td><td>会员旅程主页（生命周期运营）</td><td><a href="../member-lifecycle-ops.html">member-lifecycle-ops.html</a></td><td>阶段流转概览（全 9 阶段）、KPI 指标卡、阶段配置规则表（新建/排序/暂停/删除/变更记录/全局口径配置弹窗）</td><td>页头【变更记录】旁新增租户级 <b>【全局统计口径设置】</b> 弹窗（客单价排除订单范围）；<b>分类异步全量重算</b>；【排序】支持普通组内排（带进阶校验）与待召回组内排；点「潜客」跳【销售线索】；自定义上限 <code>6 / 10</code>；<b>移除 AI 运营洞察卡片（延至 3.0）</b></td></tr>
-<tr><td>2</td><td>阶段规则配置</td><td><a href="../member-lifecycle-stage-rules.html">member-lifecycle-stage-rules.html</a></td><td>阶段名称、类型（只读）、颜色、<b>6 类</b>进入条件字段池、RFM 门槛与统计周期校验</td><td>4 普通阶段默认仅用交易三维（订单数+累计消费+客单价），互动字段保留在池内按需自配；周期收敛为「滚动最近 N 天 / 永久」；同字段每阶段限 1 条；进阶校验采用硬拦截+强风险二次确认；编辑「使用中」保持「使用中」</td></tr>
-<tr><td>3</td><td>全景看板</td><td><a href="../member-lifecycle-dashboard.html">member-lifecycle-dashboard.html</a></td><td>8 大统计板块（全 9 阶段分布/留存热力/转化漏斗/召回漏斗/停留时长/流转矩阵/消费贡献/召回触达）</td><td>与主页 9 阶段人数 100% 同源；5 档固定时间桶 T+1 预计算；右上角【板块配置】拖拽排序与显隐；每板块【放大展示】；6 板块口径折叠；<b>移除 7 处 AI 优化建议卡片（延至 3.0）</b></td></tr>
-<tr><td>4</td><td>会员列表（嵌入视图）</td><td><a href="../member-lifecycle-embedded.html">member-lifecycle-embedded.html</a></td><td>高级筛选、可配置「会员旅程 / 预警」列、会员旅程详情抽屉（当前周期/预警详情/流转记录）</td><td><b>仅展示已注册的 8 个阶段</b>（不含未注册潜客，与主页/看板扣除潜客后的已注册人数 100% 同源）；仅按规则自动流转（无手动调整入口）；详情抽屉展示主行程 + 待召回与「参与中的画布」</td></tr>
+<div class="tbl-wrap"><table><thead><tr><th>#</th><th>页面名称</th><th>本地原型文件</th><th>核心作用</th><th>2.0 关键改动与规范（单一真相源）</th></tr></thead><tbody>
+<tr><td>1</td><td>会员旅程主页（生命周期运营）</td><td><a href="../member-lifecycle-ops.html">member-lifecycle-ops.html</a></td><td>阶段流转概览（动态全阶段，含潜客）、KPI 指标卡、阶段配置规则表（新建/排序/暂停/删除/变更记录/全局口径配置弹窗）</td><td>页头新增租户级 <b>【全局统计口径设置】</b> 弹窗（客单价排除订单范围）；<b>后台异步队列重算</b>（大租户最迟次日 <code>00:00~05:00</code> 完成）；【排序】支持普通组内与待召回组内独立排序（<code>First-Match</code> + 集合蕴含可证子集硬拦截）；暂停=禁止新入、原会员允许滞留；点「潜客」跳【销售线索】；<b>移除 AI 运营洞察（延至 3.0）</b></td></tr>
+<tr><td>2</td><td>阶段规则配置</td><td><a href="../member-lifecycle-stage-rules.html">member-lifecycle-stage-rules.html</a></td><td>阶段名称、类型（只读）、颜色、6 类进入条件字段池、RFM 门槛与统计周期校验</td><td>预置 4 普通阶段默认仅用交易三维（订单数+累计消费+客单价）；周期收敛为「滚动最近 N 天 / 永久」；同字段每阶段限 1 条；无行为天数<b>不套</b>「阈值 ≤ 周期」；去掉打扰式黄色风险框，仅集合蕴含 100% 可证时硬拦截；编辑「使用中」保持「使用中」</td></tr>
+<tr><td>3</td><td>全景看板</td><td><a href="../member-lifecycle-dashboard.html">member-lifecycle-dashboard.html</a></td><td>8 大统计板块（动态阶段分布/留存热力/转化漏斗/召回漏斗/停留时长/流转矩阵/消费贡献/召回触达）</td><td>与主页人数 100% 同源；统一水位 <code>data_as_of = D 00:00:00</code> 右开区间（租户时区）；5 档固定时间桶 T+1 预计算；【板块配置】拖拽排序与显隐；每板块【放大展示】；6 板块口径折叠；<b>移除 7 处 AI 建议（延至 3.0）</b></td></tr>
+<tr><td>4</td><td>会员列表（嵌入视图）</td><td><a href="../member-lifecycle-embedded.html">member-lifecycle-embedded.html</a></td><td>高级筛选、可配置「会员旅程 / 预警」列、会员旅程详情抽屉（当前周期/预警详情/流转记录）</td><td>仅展示已注册的启用/滞留阶段（不含未注册潜客；<code>?stage=potential</code> 引导跳转销售线索）；仅按规则自动流转（无手动调整入口）；流转来源标签采用 <b>3 枚举</b>（<code>行为触发</code> / <code>时间流逝（触发待召回画布）</code> / <code>规则重算（不触发画布）</code>）</td></tr>
 </tbody></table></div>
 <blockquote>
 <p>说明：阶段配置变更记录（只读、留 90 天、无回滚）、「新建阶段」与租户级「全局统计口径设置」均为会员旅程主页内的弹窗，不单独占页面（规则 <code>#3</code>）。</p>
@@ -129,16 +132,12 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 </tbody></table></div>
 <hr>
 <h2>三、与「营销画布 2.0」的交互边界（按入口拆、交互不断）</h2>
-<blockquote>
-<p>营销画布 11 页 + 商品波段 + 订单详情（共 13 页）归属兄弟子项目 <b><code>apps/marketing-canvas-v2</code></b>。</p>
-<p><b>但以下发生在会员旅程页面内的跨模块交互逻辑，仍属于「会员旅程 2.0」的一部分，完整保留在本项目</b>：</p>
-</blockquote>
 <div class="tbl-wrap"><table><thead><tr><th>旅程内场景</th><th>保留在本项目的交互逻辑</th><th>外部依赖方式（禁止直接 import 兄弟子项目源码）</th></tr></thead><tbody>
 <tr><td><b>会员旅程主页 KPI 与规则表</b></td><td>展示当前「运行中营销活动 / 画布数」及「覆盖阶段数」，支持按阶段查看关联了哪些营销画布；<b>关联关系唯一由画布侧写入，本模块严格只读反查</b></td><td>通过只读 API（加短缓存与超时降级）查询 <code>marketing-canvas-v2</code> 关联画布列表与运行态摘要</td></tr>
-<tr><td><b>删除阶段前置引用保护</b></td><td>删除阶段前先查询画布侧引用（触发器 / 条件判断节点 / 营销目标）：有「进行中/未开始」画布<b>强拦截禁删</b>；仅有「草稿/暂停」画布弹窗确认后放行并通知画布标红锁发布；仅有「已结束」画布直接放行且软删保真</td><td>通过只读接口 <code>GET /canvas/stage-refs?stage_key={key}</code> 校验（接口不可达时 <code>fail-closed</code> 暂缓删除）</td></tr>
+<tr><td><b>删除阶段前置引用保护与并发锁</b></td><td>删除阶段前调用画布侧 <b>两阶段锁接口</b>：有「进行中/未开始」画布<b>强拦截禁删</b>；仅有「草稿/暂停」画布弹窗确认后放行，经事务性 outbox 投递 <code>stage_deleted</code> 通知画布标红锁发布；仅有「已结束」画布直接放行且软删保真</td><td>调用 <b><code>POST /canvas/stage-refs/lock-and-check</code></b>（画布侧持有 <code>(company_id, stage_key)</code> 租约锁，TTL <code>60s</code>，超时自动释放，<code>fail-closed</code> 暂缓删除）</td></tr>
 <tr><td><b>会员旅程详情抽屉</b></td><td>展示该会员当前 <b>「参与中的画布」</b> chips 标签及跳转入口（规则 <code>#102</code>）</td><td>通过只读 API 查询指定 <code>member_id</code> 当前在途画布摘要</td></tr>
-<tr><td><b>全景看板 · 召回触达分析</b></td><td>展示「触达耗时（距进入待召回 → 首次触达）」与召回漏斗效果（收窄为系统可追踪自动化触达，不含线下电话/私聊）</td><td>消费营销画布触达日志 + 系统短信/企微群发日志与同源直接发放成本</td></tr>
-<tr><td><b>对外提供阶段与标签能力</b></td><td><b>仅会员真实行为流转（<code>source=behavior</code>）发布 <code>stage_enter</code> 触发画布</b>；规则重算/删阶段/初始化（<code>source=recalc</code>）一律不触发画布；标签变化发布 <code>tag_change</code></td><td>供 <code>marketing-canvas-v2</code> 订阅触发画布及条件判断只读查询；面向「新注册会员」的催首单画布须在画布侧排除「已有已支付待收货订单」的会员</td></tr>
+<tr><td><b>全景看板 · 召回触达分析</b></td><td>展示「触达耗时」与召回漏斗效果（收窄为系统可追踪自动化触达，不含线下电话/私聊）；按 <b>Last-Touch 30 天</b>归因与核销券成本</td><td>消费营销画布触达日志 + 系统短信/企微群发日志与已核销券实际抵扣成本</td></tr>
+<tr><td><b>对外提供阶段与标签能力</b></td><td>推送 <b>3 枚举 <code>source</code></b>：<code>behavior</code>（触发 eligible 画布）/ <code>time_decay</code>（仅触发待召回/唤醒类画布）/ <code>config_recalc</code>（绝不触发任何画布）；标签变化发布 <code>tag_change</code></td><td>供 <code>marketing-canvas-v2</code> 按 <code>source</code> 白名单与 <code>dedup_key</code> 幂等订阅；催首单画布发前须实时复查全渠道未完结订单并记录 <code>skip_reason=has_unsettled_order</code></td></tr>
 </tbody></table></div></div><div class="card spec-doc" id="02-stage-chain-and-rules"><h1>02 · 生命周期阶段链、进入规则与进阶判定引擎</h1>
 <p>整合来源：总控参考区 <code>docs/reference/xiaoyou-ros-2.0/docs/_rules.json</code>（旅程主页 34 条 + 阶段规则 28 条）与 <code>backend.html</code>（L0–L2）。</p>
 <hr>
@@ -202,18 +201,29 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <p>1. 2.0 上线发版脚本将存量配置中的 <code>自然月</code> 自动转为 <b><code>滚动 30 天</code></b>、<code>自然年</code> 自动转为 <b><code>滚动 365 天</code></b>；</p>
 <p>2. 脚本转换后自动执行周期单调性校验（若存在极少数历史倒挂，输出清单供上线前人工确认或对齐前阶段天数）；</p>
 <p>3. 写入 <code>stage_change_log</code> 系统升级记录（操作人标「系统升级」），品牌首次进入主页弹顶部公告提示；</p>
-<p>4. 随白名单重算生效（<code>source = recalc</code>，绝不触发营销画布）。</p>
+<p>4. 随白名单重算生效（<code>source = config_recalc</code>，绝不触发营销画布）。</p>
 <h3>2. 硬性校验与强风险二次确认规则</h3>
 <ol>
 <li><b>条件数量</b>：单阶段进入条件上限 <b><code>10</code> 条</b>（添加按钮与保存双重拦截，实时显示 <code>已配置 N / 10</code>），<b>至少保留 1 条</b>（禁止删空，<code>STAGE_COND_EMPTY</code>）。</li>
 <li><b>单字段去重防冲突（2.0 定案）</b>：<b>同一阶段内，同一「分类 + 字段」默认只允许出现 1 次</b>，彻底拦截互斥死条件（如 <code>≥ 10</code> 且 <code>≤ 3</code>）、同比较符冗余及进阶校验映射覆盖。</li>
 <li><b>比较符</b>：仅允许 <b><code>≥</code> / <code>≤</code> / <code>=</code></b> 三个比较符（规则 <code>#38</code>）。</li>
-<li><b>确定性子集校验（Codex #6 最终定案）</b>：删除「靠周期不能缩短即可证明集合严格递进」的旧前提，引擎执行层以 <b><code>First-Match</code>（从高到低命中即停）</b> 保证任意配置组合唯一确定；保存/排序时<b>不再对 <code>OR</code>/等号/不同窗口弹出打扰式黄色风险框</b>，仅保留 <b>100% 数学可证的绝对吞没硬拦截</b>：</li>
+<li><b>可证明集合蕴含校验（Codex 复审 #1 / #6 最终数学定案）</b>：</li>
 </ol>
-<p>- 当相邻两普通阶段均为 <code>AND</code>、<b>高阶周期 ≤ 低阶周期</b>（<code>永久</code> 视作 <code>+∞</code>）、且同字段比较符一致时，若高阶任一阈值未严格严于低阶（正向指标更大、负向指标更小），直接硬拦截并指明冲突阶段与字段；</p>
-<p>- <b>配置过程中不做实时试算</b>；异步重算完成后，若某「使用中」普通阶段真实人数为 <code>0</code>，才在人数 <code>0</code> 旁挂温和角标 <b><code>0 人命中</code></b>（点击查看提示：门槛过高或被更高优先级阶段覆盖）。</p>
+<p>- 引擎执行层以 <b><code>First-Match</code>（从高阶到低阶顺序匹配、命中即停）</b> 为唯一确定性语义；</p>
+<p>- 在从高到低匹配中，低阶阶段 <code>low</code> 被高阶阶段 <code>high</code> <b>完全吞没（不可达）</b> 的充要含义为 <b><code>Satisfy(low) ⊆ Satisfy(high)</code></b>（即：满足 <code>low</code> 的任意会员必同时满足 <code>high</code>）。注意方向与此前相反——<b>例如：<code>high</code> = 近 30 天订单 ≥ 5，<code>low</code> = 近 90 天订单 ≥ 10，由于 <code>period(high)=30 &lt; period(low)=90</code>，60 天前下过 10 单但近 30 天为 0 单的会员会命中 <code>low</code> 而非 <code>high</code>，因此 <code>low</code> 未被吞没，严禁硬拦截！</b></p>
+<p>- <b>仅当以下充分条件全部成立时</b>，才判定为「可数学证明的集合蕴含」并执行硬拦截（拒绝保存/排序）：</p>
+<p>1. <code>high</code> 与 <code>low</code> 均为 <b><code>AND</code></b> 逻辑；</p>
+<p>2. <b><code>high</code> 中的每一条原子条件 <code>c_h</code></b>，都能在 <code>low</code> 中找到同一 <code>cat·sig</code> 字段的条件 <code>c_l</code> 满足 <code>c_l ⇒ c_h</code>（<code>low</code> 可包含 <code>high</code> 没有的额外字段，只会让 <code>low</code> 更窄，不影响蕴含成立；但若 <code>high</code> 含 <code>low</code> 没有的字段，则<b>不可证明，不拦截</b>）：</p>
+<p>- <b>正向非负计数/累加字段</b>（<code>订单数 / 累计消费金额 / 浏览商详 / 加购 / 小程序登录次数 / 活动参与 / 分享内容次数 / 添加企微成员 / 退单次数 / 退单金额</code>）：</p>
+<p>- <code>≥</code>：<code>period(high) ≥ period(low)</code> <b>且</b> <code>val(high) ≤ val(low)</code>（<code>永久</code> 视作 <code>+∞</code>）；</p>
+<p>- <code>≤</code>：<code>period(high) ≤ period(low)</code> <b>且</b> <code>val(high) ≥ val(low)</code>；</p>
+<p>- <code>=</code>：仅当 <code>period(high) == period(low)</code> 且 <code>op(low) == '='</code> 且 <code>val(high) == val(low)</code>；</p>
+<p>- <b>比值/均值字段（<code>客单价</code>）</b>：因统计窗口变长可能拉高或拉低均值，<b>不具周期单调性</b>——仅当 <code>period(high) == period(low)</code> 时方可比较（<code>≥</code> 需 <code>val(high) ≤ val(low)</code>；<code>≤</code> 需 <code>val(high) ≥ val(low)</code>；<code>=</code> 需 <code>op(low) == '='</code> 且值相等）；</p>
+<p>- <b>瞬时时长字段（<code>无消费行为天数 / 无登录天数</code>）</b>：与阶段滚动 <code>period</code> 无关，忽略 <code>period</code>（<code>≥</code> 需 <code>val(high) ≤ val(low)</code>；<code>≤</code> 需 <code>val(high) ≥ val(low)</code>；<code>=</code> 需 <code>op(low) == '='</code> 且值相等）；</p>
+<p>- <b>布尔/事件/关系无后缀字段</b>（<code>取消公众号关注 / 完成注册 / 领取优惠券 / 4 项关系字段</code>）：仅当同字段且 <code>period(high) ≥ period(low)</code>；</p>
+<p>- <b>不可证明的情况</b>（任一阶段为 <code>OR</code>、跨字段、<code>high</code> 有独有字段、窗口/均值不满足上述条件）：<b>不得宣称「绝对吞没」、不硬拦截、不弹打扰式黄色风险框</b>；异步重算完成后若某「使用中」普通阶段真实人数为 <code>0</code>，才挂温和角标 <b><code>0 人命中</code></b>（<b>不在配置过程中做实时试算</b>）。</p>
 <ol>
-<li><b>天数与周期上限校验</b>：所有按天计量的条件——包括显式含「天数」的字段（无消费行为天数、无登录天数）以及<b>按天去重的「小程序登录次数」「分享内容次数」</b>——其阈值均不得大于该阶段滚动统计天数（「永久」不限，违反返回 <code>COND_DAYS_EXCEED_PERIOD</code>）。</li>
+<li><b>周期天数上限校验（修正）</b>：仅对<b>统计周期内按天去重计数</b>的字段——<b><code>小程序登录次数</code>、<code>分享内容次数</code></b>——校验阈值不得大于该阶段滚动统计天数（「永久」不限，违反返回 <code>COND_DAYS_EXCEED_PERIOD</code>）。<b><code>无消费行为天数</code> 与 <code>无登录天数</code> 为瞬时距今时长，不再受阶段 <code>period</code> 天数上限约束！</b></li>
 <li><b>待召回提醒阈值校验</b>：仅允许正整数，且取值方向必须与比较符相反（<code>≥</code> 时提醒阈值更小，<code>≤</code> 时阈值更大，<code>=</code> 不限，规则 <code>#26</code>）；纯行为/关系无后缀字段（<code>NO_REMIND</code>）免填并跳过校验。</li>
 </ol>
 <h3>3. 进入条件字段池（统一 6 大类）与关键口径</h3>
@@ -229,30 +239,49 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <ul>
 <li><b>核心字段精确口径</b>：</li>
 </ul>
-<p>- <b>订单完结基准与全渠道退款回冲（Codex #9 最终定案）</b>：所有消费/订单/首消条件统一走 <code>order_settle_status</code> 状态映射表，<b>以「订单完结（线上状态 <code>100</code>）」为准</b>（严禁硬编码或误用取消态 <code>250</code>），涵盖商城订单 / 零售开单 / 线下订单；<b>部分退款</b>：净消费 = <code>实付 - 退款金额</code>，订单数不变；<b>全额退款</b>：订单数 <code>-1</code>、净消费归 <code>0</code>；<b>跨期归期</b>：冲减发生在<b>退款完结日</b>（不改历史已关账月份）；</p>
+<p>- <b>订单完结基准与全渠道退款回冲（防负单数算法）</b>：所有消费/订单/首消条件统一走 <code>order_settle_status</code> 状态映射表，<b>以「订单完结（线上状态 <code>100</code>）」为准</b>（严禁硬编码取消态 <code>250</code>），覆盖商城 / 零售开单 / 线下订单与全渠道售后退款。每笔订单落盘 <code>net_amount = GREATEST(0, paid - refunded)</code> 与 <code>is_valid_order = (refunded &lt; paid ? 1 : 0)</code>；<b>部分退款</b>：净消费减少、订单数不变；<b>全额退款</b>：<code>is_valid_order</code> 置 <code>0</code>、净消费归 <code>0</code>；跨期冲减发生在<b>退款完结日</b>，且滚动窗口订单数定义为 <code>GREATEST(0, COUNT(valid_orders_in_window) - cross_period_full_refunds_in_window)</code>，<b>数学上杜绝负单数</b>；</p>
 <p>- <b>客单价口径</b>：按租户级【全局统计口径设置】剔除排除订单（0 元/赠品/积分兑换、单笔实付低于 <code>N</code> 元小单；不做商品分类级排除）后计算 <code>有效累计实付 ÷ 有效完结订单数</code>（截断取整仅用于比较）；排除规则不影响「订单数」与「累计消费金额」；</p>
 <p>- <b>退单口径</b>：提供「退单次数」与「退单金额」，时间窗由阶段判定周期表达；</p>
-<p>- <b>无消费行为天数 / 无登录天数（Codex #5 空值兜底）</b>：有完结订单/登录记录的会员按最近一次时间起算；<b>从未完结过订单或从未登录过的已注册会员（<code>NULL</code>）统一兜底按 <code>register_time</code>（注册时间）起算</b>，不得跳过判定；</p>
-<p>- <b>小程序登录次数</b>：按天去重，同一天多次登录只计 <code>1</code> 次（指标值 = 统计周期内有登录天数），<b>受周期天数上限校验约束</b>；</p>
-<p>- <b>分享内容次数</b>：仅统计小程序内分享（好友/群/朋友圈），按天去重（有分享天数），<b>受周期天数上限校验约束</b>；</p>
+<p>- <b>无消费行为天数 / 无登录天数</b>：瞬时距今时长（不受滚动 <code>period</code> 限制）；有完结订单/登录记录的会员按最近一次时间起算；<b>从未完结过订单或从未登录过的已注册会员（<code>NULL</code>）统一兜底按 <code>register_time</code>（注册时间）起算</b>，不得跳过判定；</p>
+<p>- <b>小程序登录次数 / 分享内容次数</b>：按天去重（有登录/分享天数），受阶段滚动 <code>period</code> 天数上限校验约束；</p>
 <p>- <b>活动参与次数</b>：仅统计商城营销中的 <b>17 类商城玩法活动</b>，短信 / 企微 / 线下门店活动不计入；</p>
 <p>- <b>添加企微成员（个）</b>：统计周期内该会员成功添加为有效企微好友的<b>企业微信员工/导购去重人数（<code>COUNT(DISTINCT staff_id)</code>）</b>；</p>
-<p>- <b>关系类 4 项无后缀字段</b>：全部纳入 <code>NO_SUFFIX</code> 与 <code>NO_REMIND</code>（无比较符、无取值、无提醒阈值）；其中「关联导购/店铺归属」判定当前是否存在有效归属，「变更导购/店铺归属」判定统计周期内是否发生过归属变更。</p>
+<p>- <b>关系类 4 项无后缀字段</b>：全部纳入 <code>NO_SUFFIX</code> 与 <code>NO_REMIND</code>（无比较符、无取值、无提醒阈值）。</p>
 <hr>
-<h2>四、进阶式阶段判定核心算法（First-Match · 阶梯保底 · 暂停滞留保护）</h2>
-<p>当会员产生行为事件、时间流逝跑批或规则变更触发重算时，先过滤注销会员（<code>status = cancelled</code> 直接置 <code>stage = NULL</code> 退出判定），对其余主体严格按以下 <b>确定性 <code>First-Match</code>（命中即停）</b> 执行（<b>严禁已注册会员落回潜客</b>）：</p>
+<h2>四、完整状态转移矩阵、事件订阅与验收用例</h2>
+<h3>1. 阶段判定顺序（确定性 <code>First-Match</code>）</h3>
 <ol>
-<li><b>暂停阶段滞留保护（Codex #1 选项 A）</b>：若会员当前阶段 <code>current_stage</code> 的状态为 <code>status = off</code>（已暂停），仅依次检查<b>排序高于该阶段</b>且 <code>status = on</code> 的普通阶段；命中则升阶，否则<b>保持原 <code>off</code> 阶段不动</b>（不降阶、不掉到低阶段）；</li>
-<li><b>普通阶段从高到低匹配、命中即停</b>：遍历 <code>status = on</code> 的普通阶段，按 <code>sort_order</code> 从最高等级（如高价值 → 忠诚 → 复购 → 活跃）依次校验，先命中者胜出；</li>
-<li><b>普通阶段优先于待召回（Codex #5 选项 B）</b>：若同时满足某普通阶段与待召回阶段条件，<b>优先归普通阶段</b>（规则 <code>#69</code>）；</li>
-<li><b>待召回阶段匹配</b>：未命中任何普通阶段时，遍历 <code>status = on</code> 的待召回阶段（顺序靠后者优先，如流失优先于休眠；无消费/无登录天数 <code>NULL</code> 统一按 <code>register_time</code> 起算）；</li>
-<li><b>已注册会员系统保底（防洗回潜客）</b>：若普通阶段与待召回均未命中：</li>
+<li>注销会员（<code>status = cancelled</code>）→ 强制 <code>current_stage_key = NULL</code>，退出所有判定与统计，不发布事件。</li>
+<li>未注册有效销售线索 → 独立归属 <code>potential</code>（潜客，不写 <code>member_stage</code>）；注册成功后归并至 <code>newreg</code>。</li>
+<li>已注册未注销会员按以下 <b>状态转移矩阵</b> 处理（<b>严禁落回潜客</b>）：</li>
 </ol>
-<p>- 历史上存在有效完结订单（未全额退款回冲）的已注册会员 → 保底归入 <b>「首消会员」</b>；</p>
-<p>- 已完成注册但从未完结有效订单的会员 → 保底归入 <b>「新注册会员」</b>；</p>
-<ol>
-<li><b>未注册线索归属</b>：仅销售线索池中<b>未注册的有效线索</b>归入 <b>「潜客」</b>；注册成功后自动与新建 <code>member_id</code> 归并流转至「新注册会员」。</li>
-</ol></div><div class="card spec-doc" id="03-dashboard-and-member-list"><h1>03 · 旅程主页、全景看板、会员列表与标签线索规范</h1>
+<div class="tbl-wrap"><table><thead><tr><th>当前阶段状态</th><th>触发事件</th><th>允许转移目标</th><th><code>source</code> 枚举</th><th>是否触发画布</th></tr></thead><tbody>
+<tr><td><code>normal</code> 且 <code>on</code></td><td><code>behavior</code>（注册/完结/退款/互动）</td><td>重算全链：普通（高→低）→ 待召回（高→低）→ 系统保底（<code>first</code>/<code>newreg</code>）</td><td><code>behavior</code></td><td><b>触发</b> eligible 画布</td></tr>
+<tr><td><code>normal</code> 且 <code>on</code></td><td>每日跑批（滚动窗口滑出/时间流逝）</td><td>若降级至低阶普通/系统保底，或进入待召回</td><td><code>time_decay</code></td><td>进待召回→<b>仅触发待召回画布</b>；普通降级→<b>不触发升阶画布</b></td></tr>
+<tr><td><code>normal</code> 且 <code>off</code>（暂停）</td><td><code>behavior</code> / <code>time_decay</code> / <code>config_recalc</code></td><td>仅检查<b>更高阶</b> <code>normal(on)</code> 阶段；命中则升阶，否则<b>滞留原 <code>off</code> 阶段</b></td><td>对应来源</td><td>仅升阶且来源为 <code>behavior</code> 时触发</td></tr>
+<tr><td><code>recall</code> 且 <code>on</code></td><td><code>behavior</code>（产生消费/登录）</td><td>命中 <code>normal(on)</code> → 升阶回流；或命中更高阶 <code>recall(on)</code> → 转移；否则保底回 <code>first</code>/<code>newreg</code></td><td><code>behavior</code></td><td>升阶/回流→<b>触发</b> eligible 画布</td></tr>
+<tr><td><code>recall</code> 且 <code>on</code></td><td>每日跑批（时间流逝）</td><td>跨入更高阶 <code>recall(on)</code>（如休眠→流失，<b>同一 <code>episode_id</code></b>）；或因窗口滑出离开待召回回落保底</td><td><code>time_decay</code></td><td>进更高阶 <code>recall</code>→<b>仅触发待召回画布</b></td></tr>
+<tr><td><code>recall</code> 且 <code>off</code>（暂停）</td><td><code>behavior</code> / <code>time_decay</code> / <code>config_recalc</code></td><td>允许转移至<b>任意 <code>normal(on)</code> 阶段</b>（回流优先）或<b>更高优先级 <code>recall(on)</code> 阶段</b>；否则<b>滞留原 <code>off</code> 阶段</b></td><td>对应来源</td><td>仅 <code>behavior</code> 回流或 <code>time_decay</code> 进更高 <code>recall</code> 触发</td></tr>
+<tr><td><code>system</code>（<code>newreg</code>/<code>first</code>）</td><td><code>behavior</code> / <code>time_decay</code></td><td>升阶至 <code>normal(on)</code> 或因长期无消费/登录进入 <code>recall(on)</code></td><td><code>behavior</code> / <code>time_decay</code></td><td>按上述白名单触发</td></tr>
+<tr><td>任意 <code>off</code> 阶段</td><td><b><code>delete_stage</code></b>（软删该阶段）</td><td>强制脱离原阶段，按当前 <code>on</code> 链重算（无命中回落 <code>first</code>/<code>newreg</code>）</td><td><code>config_recalc</code></td><td><b>绝不触发任何画布</b></td></tr>
+<tr><td>任意状态</td><td>规则/排序/AOV 口径变更</td><td>按本表对应 <code>status</code> 重新评估（<code>off</code> 阶段仍受滞留保护）</td><td><code>config_recalc</code></td><td><b>绝不触发任何画布</b></td></tr>
+<tr><td>任意状态</td><td><code>cancel_account</code>（注销）</td><td>强制 <code>NULL</code>，关闭在途 <code>recall_episode</code></td><td><code>config_recalc</code></td><td><b>绝不触发任何画布</b></td></tr>
+</tbody></table></div>
+<h3>2. <code>stage_enter</code> 事件订阅与去重契约</h3>
+<ul>
+<li>事件信封字段：<code>{ event_id, company_id, member_id, from_stage, to_stage, source, config_version, occurred_at, dedup_key }</code></li>
+<li>去重键：<code>dedup_key = sha256(company_id, member_id, to_stage, source, occurred_bucket)</code>（<code>behavior</code> 按事件分钟桶、<code>time_decay</code> 按自然日桶，保留 30 天去重记录）</li>
+<li>画布侧订阅规则：必须按 <code>source</code> 白名单过滤——普通/升阶画布只收 <code>behavior</code>；待召回/唤醒画布收 <code>time_decay</code> 与 <code>behavior</code>（进 <code>recall</code>）；<b><code>config_recalc</code> 一律丢弃</b>。</li>
+</ul>
+<h3>3. 本章验收用例（<code>AC-02-*</code>）</h3>
+<ul>
+<li><b><code>AC-02-01</code>（反例不误拦）</b>：配置 <code>high = 近30天 订单数≥5</code>、<code>low = 近90天 订单数≥10</code>，保存排序必须<b>允许通过</b>（不得误报绝对吞没）。</li>
+<li><b><code>AC-02-02</code>（真蕴含硬拦截）</b>：配置 <code>high = 近90天 订单数≥3</code>、<code>low = 近30天 订单数≥5 AND 累计消费≥1000</code>，保存排序必须<b>硬拦截</b>并指明 <code>low</code> 被 <code>high</code> 完全吞没。</li>
+<li><b><code>AC-02-03</code>（客单价不同窗口不误拦）</b>：<code>high = 近90天 客单价≥500</code>、<code>low = 近30天 客单价≥800</code>，保存必须<b>允许通过</b>（均值不具窗口单调性）。</li>
+<li><b><code>AC-02-04</code>（无行为天数不受周期上限拦截）</b>：待召回阶段 <code>period=90 天</code> + <code>无消费行为天数 ≥ 180</code>，保存必须<b>允许通过</b>；但 <code>period=30 天</code> + <code>小程序登录次数 ≥ 35</code> 必须<b>硬拦截</b>。</li>
+<li><b><code>AC-02-05</code>（暂停待召回滞留与回流）</b>：将「休眠会员」暂停，原休眠会员在 <code>config_recalc</code> 下保持休眠；当其完成有效消费命中「活跃会员」时必须回流至活跃；当其账户注销时强制置 <code>NULL</code>。</li>
+<li><b><code>AC-02-06</code>（退款防负单数）</b>：会员 90 天窗口内 0 笔新订单但退回 1 笔 120 天前的全额退款，滚动 <code>order_cnt</code> 必须为 <b><code>0</code></b>（严禁为 <code>-1</code>）。</li>
+</ul></div><div class="card spec-doc" id="03-dashboard-and-member-list"><h1>03 · 旅程主页、全景看板、会员列表与标签线索规范</h1>
 <p>整合来源：总控参考区 <code>docs/reference/xiaoyou-ros-2.0/docs/_rules.json</code>（看板 12 条 + 会员列表 15 条 + 销售线索 1 条 + 主页 KPI 口径）与 <code>_page_changes.json</code>。</p>
 <hr>
 <h2>一、会员旅程主页（<code>member-lifecycle-ops.html</code>）</h2>
@@ -288,27 +317,36 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 </ol>
 <p>- <b>跨级穿透计入（Codex #7 修订）</b>：周期内凡跨级进入某更高阶段的会员，统计漏斗时自动视同已穿透中间前置正向阶段；因新规则生效或边界变化<b>不强制假设严格递减</b>，若出现低阶人数小于高阶（倒挂），界面标注 <b><code>!</code></b> 提示原因，不再写死「必然递减」；</p>
 <ol>
-<li><code>recall</code> — 召回漏斗（<b>T+1 预计算</b>；5 档橙底 <code>#E06B1C → #FCEBDD</code>，按底色深浅自动切换字色）：</li>
+<li><code>recall</code> — 召回漏斗（<b>T+1 预计算</b>；动态按 <code>stage_meta</code> 渲染，5 档橙底 <code>#E06B1C → #FCEBDD</code>）：</li>
 </ol>
-<p>- <b>触达召回 vs 自然回流互斥边界（Codex #8 闭环定案）</b>：归因窗口为「最近一次有效自动化触达 <code>touch_at</code>」起算 <b>30 个自然日 <code>[touch_at, touch_at + 30d)</code></b>，多触达按 <b>Last-Touch</b> 归给最后一次触达，同一召回周期仅记 1 次成功；回流时刻向前 30 天内无自动化触达记录才计入「未触达自然回流」；主页「流失召回占比」= <code>（触达召回 + 自然回流）÷ 期初流失人数</code>；</p>
-<p>- <b>【稳定留存规则配置】弹窗（2.0 降载定案）</b>：<b>去除天数选择，仅允许按「月」配置</b>（限制 <code>2~6</code> 个月）；租户级配置，保存后次日 <code>00:00~05:00</code> T+1 生效，<b>严禁在线同步现算</b>；</p>
+<p>- <b>主页 KPI ↔ 看板 <code>lifecycle_recall_episode</code> 严格对账（Codex 复审 #6）</b>：</p>
+<p>- 同一会员从进入休眠到转入流失保持<b>同一个 <code>episode_id</code></b>，仅记录 <code>lost_entered_at</code> 分段字段（杜绝休眠→流失被拆成两笔重复召回）；</p>
+<p>- 归因窗口固定为「本次 <code>episode</code> 内最近一次有效自动化触达 <code>last_touch_at</code>」起算 <b>30 个自然日 <code>[last_touch_at, last_touch_at + 30d)</code></b>（Last-Touch，同一 <code>episode_id</code> 最多计 1 次成功）；若 <code>recalled_at</code> 向前 30 天内无同 <code>episode</code> 触达记录，归入「未触达自然回流」；</p>
+<p>- <b>对账子集定义</b>：主页「流失召回占比」仅取看板中满足 <b><code>entered_at &lt;= T-30 00:00</code> 且 <code>lost_entered_at &lt;= T-30 00:00</code> 且 <code>recalled_at ∈ [T-30 00:00, T 00:00)</code></b> 的子集，<code>总召回人数 = 触达召回 + 未触达自然回流</code>（两数互斥且严格等于分子）；</p>
+<p>- <b>【稳定留存规则配置】弹窗</b>：仅允许按「月」配置（限制 <code>2~6</code> 个月）；租户级配置，保存后次日 <code>00:00~05:00</code> T+1 生效，严禁在线同步现算；</p>
 <ol>
-<li><code>stay</code> — 阶段停留时长（<b>T+1 预计算</b>；每日凌晨跑批按固定桶一次算完均值、停留天数分布及中位数/P50 落表，严禁在线扫明细；<b>下线无定义基准的「超期未流转」列</b>，由停留天数分布直观表达长尾占比）</li>
-<li><code>matrix</code> — 流转去向矩阵（<b>T+1 预计算</b>）</li>
-<li><code>contribution</code> — 会员消费贡献分析（<b>T+1 预计算</b>；订单层先按「会员日净消费表」日汇总再按固定桶聚合，避免直扫原始订单行）：</li>
+<li><code>stay</code> — 阶段停留时长（<b>T+1 预计算</b>；每日凌晨跑批按固定桶一次算完均值、停留天数分布及中位数/P50 落表，严禁在线扫明细；下线无定义基准的「超期未流转」列）</li>
+<li><code>matrix</code> — 流转去向矩阵（<b>T+1 预计算</b>，行列按 <code>stage_meta[]</code> 动态生成）</li>
+<li><code>contribution</code> — 会员消费贡献分析（<b>T+1 预计算</b>；读「会员日净消费表」汇总再按固定桶聚合）：</li>
 </ol>
-<p>- <b>阶段归属与范围（2.0 闭环定案）</b>：统一按 <b>「会员当前归属阶段」</b> 归集（当前处于该阶段的会员在所选时间桶内净消费总额 ÷ 当前该阶段人数），分子分母 100% 同源；表格中<b>不展示无有效完结消费语义的「潜客」与「新注册会员」</b>；</p>
+<p>- 统一按「会员在统计截止水位 <code>data_as_of</code> 的归属阶段」归集（净消费总额 ÷ 水位时刻该阶段人数），排除无有效完结消费语义的 <code>potential</code> 与 <code>newreg</code>；</p>
 <ol>
-<li><code>touch</code> — 召回触达分析（<b>T+1 预计算</b>，基于「待召回生命周期宽表」聚合；指标名固定为 <b>「触达耗时」</b>（距进入待召回 → 首次触达），仅展示「① 触达耗时效果」一张表）：</li>
+<li><code>touch</code> — 召回触达分析（<b>T+1 预计算</b>，基于 <code>lifecycle_recall_episode</code> 聚合）：</li>
 </ol>
-<p>- <b>触达范围</b>：收窄为系统可追踪自动化触达（<b>营销画布触达 + 系统自动化群发短信/企微任务</b>），口径说明明示不含线下电话/私聊；</p>
-<p>- <b>人均召回成本（Codex #8 修订）</b>：与营销画布 ROI 同源 = <code>（该耗时分桶内发送短信费用 + 已核销优惠券的实际抵扣成本）÷ 该分桶内召回成功人数</code>（<b>核销口径</b>，非发放面额；不含人工成本）；</p>
-<p>- <b>30 天成熟期保护（Codex #8 修订）</b>：以触达时间 <code>touch_at</code> 起算 30 天为成熟期，<b>未满 30 天成熟期的触达批次不参与召回率与单人成本分母（整批置灰）</b>；全未满 30 天时展示「观察中（未满 30 天）」。</p>
+<p>- <b>触达范围</b>：系统可追踪自动化触达（营销画布触达 + 系统自动化群发短信/企微任务），不含线下电话/私聊；</p>
+<p>- <b>人均召回成本与成熟期后核销回补（Codex 复审 #6）</b>：<code>首次成熟快照成本 =（短信费用 + touch_at+30d 内已核销券实际抵扣成本）÷ 召回成功人数</code>；未满 30 天成熟期的批次<b>整批置灰、不入分母</b>；若券核销发生在 <code>touch_at+30d</code> 之后至 <code>touch_at+90d</code> 内，仅追加记录 <b><code>redemption_adj_amt</code>（后置核销修正额）</b> 并展示「含后置核销修正」，<b>不改写已固化的 30 天召回率与 Cohort 样本人数</b>。</p>
 <blockquote>
-<p><b>筛选、水位与大区口径（2.0 定案 · Codex #11）</b>：</p>
-<p>- <b>统一截止水位 <code>data_as_of</code></b>：所有 T+1 离线快照统一以自然日 <b><code>00:00:00</code>（<code>D-1 23:59:59.999</code>）</b> 为统计截止水位，前端展示 <b><code>数据截至 YYYY-MM-DD 00:00</code></b>（而非跑批完成时间）；</p>
-<p>- <b>大区维度</b>：统一按<b>快照时刻会员/线索当时的归属大区</b>落盘（不随未来换门店改写历史快照），预计算仅对有数据的有效大区跑批、空大区跳过；<b>未注册潜客</b>按线索归属门店映射大区，未绑定门店的潜客仅在「全部大区」中统计；</p>
-<p>- <b>固定时间桶</b>：阶段转化漏斗 / 召回漏斗 / 停留时长 / 流转矩阵 / 消费贡献 / 召回触达等板块<b>日期筛选收敛为 5 档固定时间桶</b>（<code>近 7 天 / 近 30 天 / 近 90 天 / 近 180 天 / 近 365 天</code>，默认近 90 天），前端毫秒级直读预计算表，不开放任意自定义起止日期现扫 MySQL 主库。</p>
+<p><b>筛选、水位与租户时区口径（Codex 复审 #6）</b>：</p>
+<p>- <b>统一右开截止水位 <code>data_as_of</code></b>：所有 T+1 离线快照统一采用租户配置时区（<code>lifecycle_tenant_config.timezone</code>，默认 <code>Asia/Shanghai</code>）的 <b>右开区间 <code>[start, D 00:00:00)</code></b>，前端统一展示 <b><code>数据截至 YYYY-MM-DD 00:00（不含）</code></b>；</p>
+<p>- <b>大区维度</b>：统一按<b>快照水位时刻会员/线索当时的归属大区</b>落盘（不随未来换门店改写历史快照），仅「全部大区」汇总含未绑定门店潜客；</p>
+<p>- <b>固定时间桶</b>：5 档固定时间桶（<code>7d / 30d / 90d / 180d / 365d</code>，默认 <code>90d</code>），毫秒级直读预计算纵表，不开放自定义任意起止日期现扫主库。</p>
+</blockquote>
+<blockquote>
+<p>**本章验收用例（<code>AC-03-*</code>）**：</p>
+<p>- <code>AC-03-01</code>（休眠→流失不重计）：同一会员先休眠后流失再消费回流，必须复用同一个 <code>episode_id</code>，归因仅记 1 次成功。</p>
+<p>- <code>AC-03-02</code>（主页与看板对账）：筛选 <code>entered_at/lost_entered_at &lt;= T-30 00:00</code> 子集时，<code>触达召回 + 自然回流 == 主页流失召回分子</code>。</p>
+<p>- <code>AC-03-03</code>（后置核销不改样本）：某批触达满 30 天快照固化后，第 45 天核销一张券，<code>redemption_adj_amt</code> 增加但 30 天召回率保持不变。</p>
+<p>- <code>AC-03-04</code>（右开水位与时区）：订单完结时间为租户时区 <code>D 00:00:00</code> 整点时，不计入 <code>D-1</code> 快照，计入 <code>D</code> 日快照。</p>
 </blockquote>
 <h3>2. 看板交互与配置能力</h3>
 <ul>
@@ -381,83 +419,92 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 </blockquote>
 <hr>
 <h2>二、事件写入、并发重算协议、存量迁移与上线初始化</h2>
-<h3>1. 事件驱动、全渠道退款回冲与并发一致性（Codex #2 / #3 / #9 / #11 / #14）</h3>
+<h4>1. 事件驱动、全渠道退款回冲与可证明不丢事件并发协议（Codex 复审 #4）</h4>
 <ul>
-<li><b>订单完结与全渠道退款回冲</b>：统一通过 <code>order_settle_status</code> 状态映射表识别完结（线上完结为 <code>100</code>，取消态 <code>250</code>）；覆盖商城、零售开单、线下订单与全渠道售后退款。<b>部分退款</b>：净消费 = <code>实付 - 退款金额</code>、订单数不变；<b>全额退款</b>：订单数 <code>-1</code>、净消费归 <code>0</code>；<b>跨期归期</b>：冲减发生在<b>退款完结日</b>，已关账月度快照不回溯修改。</li>
-<li><b>三枚举流转来源隔离（Codex #3）</b>：</li>
+<li><b>自定义阶段 Key 生成规则（Codex 复审 #5）</b>：自定义阶段生成全局唯一且租户隔离的 <code>c_&lt;tenant_short&gt;_&lt;ulid8&gt;</code>，唯一约束 <code>(company_id, stage_key)</code>；<b>软删后永久保留、永不复用</b>；预置系统阶段固定为 <code>potential / newreg / first</code>。</li>
+<li><b>订单完结与全渠道退款回冲（防负单数）</b>：统一通过 <code>order_settle_status</code> 状态映射表识别完结（线上完结 <code>100</code>，取消 <code>250</code>）；每笔订单落盘 <code>net_amount = GREATEST(0, paid - refunded)</code>、<code>is_valid_order = (refunded &lt; paid ? 1 : 0)</code>；滚动窗口订单数 <code>GREATEST(0, COUNT(valid_orders_in_window) - cross_period_full_refunds_in_window)</code>，<b>杜绝负单数</b>；跨期冲减发生在<b>退款完结日</b>，已关账月度快照不回溯。</li>
+<li><b>三枚举流转来源隔离</b>：<code>behavior</code>（真实行为 → 触发 eligible 画布）/ <code>time_decay</code>（每日跑批窗口滑出/时间流逝 → 进 <code>recall</code> 时仅触发待召回画布，普通降级不触发升阶画布）/ <code>config_recalc</code>（规则/排序/删除/AOV 口径/迁移重算 → 绝不触发任何画布）。</li>
+<li><b>可证明不丢事件的并发协议（与实时分钟级并存）</b>：</li>
 </ul>
-<p>- <code>behavior</code>：真实业务行为事件（注册、订单完结、退款、登录/分享/企微）→ <b>发布 <code>stage_enter</code> 触发画布</b>；</p>
-<p>- <code>time_decay</code>：每日 <code>00:00~05:00</code> 离线跑批中因无消费/无登录天数跨阈值进入休眠/流失 → <b>触发待召回/唤醒类画布</b>（不触发普通升阶画布）；</p>
-<p>- <code>config_recalc</code>：规则/排序/删除/AOV 口径/升级迁移引发的重算 → <b>严禁触发任何画布</b>。</p>
+<p>1. <b>单写者分区</b>：实时事件 MQ 按 <code>(company_id, member_id)</code> 分区有序消费，写 <code>member_stage</code> 时单调递增 <code>member_seq</code>；写阶段与发 <code>stage_enter</code> 事件同事务落 <b>transactional outbox</b>（至少一次投递），消费端按 <code>event_id</code> 幂等去重表（保留 30 天）去重；</p>
+<p>2. <b>配置版本与快照切分屏障</b>：每次规则/排序/启停/口径变更事务内自增 <code>lifecycle_tenant_config.config_version</code>；异步重算启动时记录 <code>job_ver = config_version</code>、<code>snapshot_offset</code>（MQ offset 屏障）与 <code>snapshot_ts</code>；<b>实时事件照常分钟级处理，不阻塞业务</b>；</p>
+<p>3. <b>条件 CAS + 失败入快路径补算（绝不静默丢弃）</b>：重算回写执行：</p>
+<p><code>UPDATE member_stage SET current_stage_key=:to, config_version=:job_ver, member_seq=member_seq+1 WHERE member_id=:mid AND config_version &lt; :job_ver AND event_watermark_ts &lt;= :snapshot_ts</code></p>
+<p>若影响行数为 <code>0</code>（说明并发实时事件或更新配置已抢先写入），立即将 <code>{ member_id, target_ver: latest_config_version }</code> 投递至 <b>单会员快路径重算队列</b>（指数退避重试 3 次，超限进 DLQ 告警）；</p>
+<p>4. <b>增量补放</b>：批量扫描结束后，按 <code>offset &gt; snapshot_offset</code> 补放跑批期间到达的全部事件（幂等 <code>event_id</code>，使用 <code>latest_config_version</code>），确保最终严格一致。</p>
 <ul>
-<li><b>并发一致性协议（Codex #2）</b>：</li>
+<li><b>统一右开水位与租户时区</b>：<code>lifecycle_tenant_config.timezone</code>（默认 <code>Asia/Shanghai</code>）；所有 T+1 离线快照统一采用右开区间 <b><code>[start, D 00:00:00)</code></b>，落盘字段 <code>data_as_of = D 00:00:00</code>。</li>
+<li><b>统一 SLA</b>：规则/排序/删除/AOV 全局口径变更统一走 <b>「后台异步队列重算（大租户最迟次日 <code>00:00~05:00</code> 离线窗口完成）」</b>；重算期间允许显示「重算中」。</li>
 </ul>
-<p>1. 每次规则/排序/启停/口径变更在事务内自增租户 <code>lifecycle_tenant_config.config_version</code>；</p>
-<p>2. 全量重算任务启动时记录 <code>job_ver = config_version</code> 与 <code>job_snapshot_ts</code>；回写 <code>member_stage</code> 时强制带条件 <code>WHERE config_version &lt;= :job_ver AND event_watermark_ts &lt;= :job_snapshot_ts</code>，<b>旧任务严禁覆盖新配置或新事件结果</b>；</p>
-<p>3. 跑批期间到达的实时事件先进 MQ/outbox 队列，任务完成后按 <code>event_ts &gt; job_snapshot_ts</code> 幂等补放。</p>
-<ul>
-<li><b>统一截止水位与 SLA（Codex #11 / #14）</b>：</li>
-</ul>
-<p>- 规则/排序/删除/AOV 全局口径保存后统一走 <b>「后台异步队列重算（大租户最迟次日 <code>00:00~05:00</code> 离线窗口完成）」</b>；</p>
-<p>- 所有 T+1 离线快照统一以自然日 <b><code>00:00:00</code>（<code>D-1 23:59:59.999</code>）</b> 为统计截止水位 <code>data_as_of</code>，按快照时刻归属大区落盘。</p>
-<ul>
-<li><b>接口重算状态</b>：统一回传 <code>recalc: { pending, config_version, started_at, eta_seconds, last_finished_at }</code>；重算期间允许显示「重算中」，导出取最近稳定快照。</li>
-</ul>
-<h3>2. 一期 → 二期存量升级迁移（Codex #12）</h3>
+<h3>2. 一期 → 二期存量升级迁移、切流顺序与回滚（Codex 复审 #8）</h3>
 <ol>
-<li><b>发版前置门禁（MCP 4 项核验）</b>：上线前必须核实 <code>member</code>/<code>sales_lead</code> 关联键、全渠道订单状态码（<code>100</code>/<code>250</code>）、埋点 365 天留存能力、售后退款事件链路；若埋点不足 365 天，热力图与历史回补按实际可得天数截断并标「数据起始日」；</li>
-<li><b>Key 映射全表迁移与回滚</b>：覆盖 <code>member_stage_def</code>、<code>member_stage</code>、<code>member_stage_log</code>、全部快照/预计算表及画布侧引用 JSON，统一将 <code>new → newreg</code>、<code>churned → lost</code>，同步提供幂等回滚 SQL；</li>
-<li><b>旧周期与字段迁移</b>：<code>month → days(30)</code>、<code>year → days(365)</code>；若迁移后触发同字段重复或单调性冲突，标记 <b><code>needs_review = 1</code></b> 并保留原启用状态、后台提示运营复核，<b>严禁静默停用线上阶段</b>；存量「稳定留存」配置仅保留月数（<code>2~6</code>）；</li>
-<li><b>预计算回补与留痕</b>：历史回补 <code>lifecycle_cohort_monthly</code> / <code>member_daily_net_spend</code> / <code>lifecycle_recall_episode</code> / <code>lifecycle_stage_daily_snap</code>；写入 <code>stage_change_log</code>（操作人「系统升级」），所有升级重算走 <code>source = config_recalc</code>。</li>
+<li><b>发版前置门禁（MCP 4 项核验）</b>：上线前核实 <code>member</code>/<code>sales_lead</code> 关联键、全渠道订单状态码（<code>100</code>/<code>250</code>）、埋点 365 天留存能力、售后退款事件链路；埋点不足 365 天时按实际可得天数截断并标「数据起始日」；</li>
+<li><b>冲突规则执行与放量门禁</b>：<code>month → days(30)</code>、<code>year → days(365)</code> 迁移后若引发同字段重复或集合蕴含冲突，标记 <b><code>needs_review = 1</code></b>——冲突阶段继续按确定性 <code>First-Match</code> 执行（<b>不静默停用</b>）；存在 <code>needs_review = 1</code> 的租户在后台挂阻断提示，<b>禁止超出灰度 Batch 1 放量</b>（复核 SLA 7 天）；</li>
+<li><b>双写 → 回补 → 校验 → 切流顺序</b>：</li>
 </ol>
-<h3>3. 二期灰度升级与分批重算勾稽（规则 <code>#68</code> · Codex #13 修正）</h3>
-<p>一期存量品牌按白名单分批灰度重算（<code>source = config_recalc</code>，不触发画布），重算期间界面允许短暂显示「重算中」；<b>后端验收脚本</b>校验以下 2 条等式全部通过后放开下一批：</p>
+<p>- ① 部署双写与别名表 <code>stage_key_alias</code>（<code>new ↔ newreg</code>、<code>churned ↔ lost</code>），老接口与画布引用保持兼容；</p>
+<p>- ② 回补 <code>lifecycle_cohort_monthly</code> / <code>member_daily_net_spend</code> / <code>lifecycle_recall_episode</code> / <code>lifecycle_stage_daily_snap</code>；</p>
+<p>- ③ 在同一水位 <code>W = D 00:00:00</code> 跑通三方互斥勾稽；</p>
+<p>- ④ 读流量切至 2.0 纵表与新 API；</p>
+<p>- ⑤ 观察 14 天稳定期后再下线旧别名双写；</p>
 <ol>
-<li><code>SUM(all_registered_stages_cnt) + pending_recalc_cnt == total_registered_members</code>（待 <code>pending_recalc_cnt == 0</code> 后断言 <code>diff == 0</code>）；</li>
-<li><code>potential_cnt == valid_unregistered_leads</code>（潜客独立对账）。</li>
+<li><b>安全回滚策略</b>：回滚仅切回读指针至 v1，<b>不删除</b> 2.0 新增 <code>member_stage_log</code> 与自定义阶段；稳定期内新建的画布引用通过 <code>stage_key_alias</code> 双向可读，确保回滚不断运行中画布。</li>
+</ol>
+<h3>3. 二期灰度勾稽公式（同一水位 <code>W = D 00:00:00</code> 且严格互斥）</h3>
+<p>在相同水位 <code>W</code> 下，已注册未注销活跃会员集合被互斥划分为「已完成计算」与「待重算」两个不相交子集（注销会员三项均不计入）：</p>
+<ol>
+<li><code>SUM(settled_registered_stages_cnt @ W) + pending_recalc_cnt @ W == total_registered_active_members @ W</code>（待 <code>pending_recalc_cnt == 0</code> 后断言 <code>diff == 0</code>）；</li>
+<li><code>potential_cnt @ W == valid_unregistered_leads @ W</code>。</li>
 </ol>
 <hr>
 <h2>三、会员旅程核心 REST API 清单</h2>
 <h3>1. 阶段定义、规则、全局口径与变更审计</h3>
 <ul>
-<li><code>GET /api/lifecycle/stages/meta</code> — 获取阶段元数据（动态 <code>stage_meta[]</code>、自定义上限 <code>lifecycle.stage_cap = 10</code>、色板、6 类字段池及 <code>NO_SUFFIX</code> / <code>NO_REMIND</code>、周期枚举仅 <code>days|forever</code>）</li>
-<li><code>GET /lifecycle/stages</code> — 获取当前全部阶段、配置规则表与 <code>recalc</code> 状态块（含 <code>config_version</code>）</li>
-<li><code>POST /lifecycle/stages</code> — 新建阶段（类型、锚点位置与 <code>6/10</code> 自定义上限并发锁校验；初始 <code>off</code>，不重算）</li>
-<li><code>PUT /lifecycle/stage/{key}</code> — 保存阶段名称/颜色/进入条件（1~10 条、同字段每阶段限 1 次）/周期（编辑 <code>on</code> 保持 <code>on</code> 并自增 <code>config_version</code> 触发异步重算；仅做基础校验与 100% 确定子集硬拦截）</li>
-<li><code>POST /lifecycle/stage/reorder</code> / <code>PUT /lifecycle/stages/order</code> — 调整阶段顺序（普通组内排 + 待召回组内独立排；仅做 100% 确定子集硬拦截；触发异步重算）</li>
-<li><code>POST /lifecycle/stage/{key}/delete</code> — 删除已暂停/未启用阶段（两阶段调用画布侧 <code>POST /canvas/stage-refs/lock-and-check</code>，进行中/未开始强拦截返回 <code>STAGE_REFERENCED_BY_ACTIVE_CANVAS</code>；通过后逻辑软删并触发异步重算）</li>
+<li><code>GET /api/lifecycle/stages/meta</code> — 返回动态 <code>stage_meta[]</code>、自定义上限 <code>lifecycle.stage_cap = 10</code>、色板、6 类字段池、<code>NO_SUFFIX</code>/<code>NO_REMIND</code>、周期枚举 <code>days|forever</code></li>
+<li><code>GET /lifecycle/stages</code> — 获取动态阶段列表、配置规则与 <code>recalc</code> 状态块（含 <code>config_version</code>）</li>
+<li><code>POST /lifecycle/stages</code> — 新建阶段（生成永不复用 <code>c_&lt;tenant_short&gt;_&lt;ulid8&gt;</code>；校验自定义上限 <code>≤ 10</code>；初始 <code>off</code>，不重算）</li>
+<li><code>PUT /lifecycle/stage/{key}</code> — 保存规则/周期（编辑 <code>on</code> 保持 <code>on</code> 并自增 <code>config_version</code> 触发异步重算；仅在集合蕴含 100% 可证时硬拦截；无行为天数不受周期上限限制）</li>
+<li><code>POST /lifecycle/stage/reorder</code> / <code>PUT /lifecycle/stages/order</code> — 组内独立排序（普通组 + 待召回组；仅集合蕴含可证时硬拦截；触发异步重算）</li>
+<li><code>POST /lifecycle/stage/{key}/delete</code> — 删除已暂停/未启用阶段（调用画布侧 <code>POST /canvas/stage-refs/lock-and-check</code>，通过后同事务软删并写 outbox <code>stage_deleted</code>）</li>
 <li><code>GET /lifecycle/stages/insert-anchors</code> — 按阶段类型返回合法插入锚点</li>
-<li><code>GET /lifecycle/config/stats-scope</code> / <code>PUT /lifecycle/config/stats-scope</code> — 读取/保存租户级【全局统计口径设置】（客单价排除范围 + 仅按月 <code>2~6</code> 的稳定留存规则）</li>
-<li><code>GET /lifecycle/stage/changes</code> — 查询只读阶段配置变更记录（支持 <code>all|order|state|rule|addsub|config</code>，保留 90 天）</li>
+<li><code>GET /lifecycle/config/stats-scope</code> / <code>PUT /lifecycle/config/stats-scope</code> — 租户级【全局统计口径设置】（客单价排除 2 项 + 稳定留存月数 <code>2~6</code> + <code>timezone</code>）</li>
+<li><code>GET /lifecycle/stage/changes</code> — 只读配置变更记录（<code>all|order|state|rule|addsub|config</code>，保留 90 天）</li>
 </ul>
-<h3>2. 统计概览与全景看板（AI 分析接口移出 2.0，顺延至 3.0）</h3>
+<h3>2. 统计概览与全景看板（AI 接口移出 2.0，顺延至 3.0）</h3>
 <ul>
-<li><code>GET /lifecycle/summary</code> — 主页 KPI（期初 <code>T-30</code> Cohort 转化率/流失召回率、最高阶普通阶段动态占比）与全阶段摘要（带 <code>computed_at</code> / <code>data_as_of</code>）</li>
-<li><code>GET /member/stage/headcount</code> — 动态返回 <code>stage_meta[]</code> + 按 <code>stage_key</code> 聚合人数（主页/看板全阶段，会员列表过滤潜客）</li>
-<li><code>GET /lifecycle/dashboard/blocks</code> / <code>PUT /lifecycle/dashboard/blocks</code> — 全景看板 8 板块显隐与拖拽顺序配置</li>
-<li><code>GET /lifecycle/dashboard/funnel</code> — 转化漏斗、召回漏斗及历史趋势（入参 <code>region_id</code> + 固定桶 <code>range=7d|30d|90d|180d|365d</code>，直读 T+1 预计算纵表，返回 <code>stage_meta[]</code> 与 <code>data_as_of</code>）</li>
+<li><code>GET /lifecycle/summary</code> — 期初 <code>T-30</code> Cohort KPI 与动态阶段摘要（带 <code>data_as_of</code> / <code>timezone</code>）</li>
+<li><code>GET /member/stage/headcount</code> — 动态返回 <code>stage_meta[]</code> + 按 <code>stage_key</code> 聚合人数</li>
+<li><code>GET /lifecycle/dashboard/blocks</code> / <code>PUT /lifecycle/dashboard/blocks</code> — 看板 8 板块显隐与拖拽顺序配置</li>
+<li><code>GET /lifecycle/dashboard/funnel</code> — 转化/召回漏斗及历史趋势（<code>region_id</code> + 固定桶 <code>7d|30d|90d|180d|365d</code>，直读纵表，返回 <code>stage_meta[]</code> 与 <code>data_as_of</code>）</li>
 <li><code>GET /dashboard/pref</code> / <code>PUT /dashboard/pref</code> — 看板/列表个人偏好配置</li>
 <li>*（已移出 2.0，延至 3.0：<code>GET/POST /api/ai/suggest</code>、<code>GET /api/ai/quota</code>）*</li>
 </ul>
 <hr>
-<h2>四、跨子项目契约（与「营销画布 2.0」协作）</h2>
-<p>本子项目作为「会员阶段与会员标签」的唯一权威真相源（Source of Truth），与 <code>apps/marketing-canvas-v2</code> 通过契约解耦协作：</p>
+<h2>四、跨子项目契约（与「营销画布 2.0」协作 · Codex 复审 #7）</h2>
 <ol>
-<li><b>对外暴露（供营销画布消费）</b>：</li>
+<li><b>对外暴露</b>：</li>
 </ol>
-<p>- 阶段定义只读列表与排序序号（含软删历史阶段名称只读回显）；</p>
-<p>- 已注册会员当前阶段与会员标签只读查询（注销会员返回 <code>stage = NULL</code>）；</p>
-<p>- 领域事件推送：<b><code>source = behavior</code> 发布 <code>stage_enter</code> 触发画布；<code>source = time_decay</code> 仅触发待召回/唤醒类画布；<code>source = config_recalc</code> 严禁推送触发任何画布</b>；另推送 <code>tag_change</code> 与 <code>stage_deleted</code>（通知草稿/暂停画布标红待重配）。</p>
+<p>- 阶段定义只读列表（含软删历史阶段名称只读回显）与已注册会员当前阶段查询（注销返回 <code>NULL</code>）；</p>
+<p>- <code>stage_enter</code> 事件经 transactional outbox 投递（带 <code>event_id</code> + <code>dedup_key</code>）；画布按 <code>source</code> 白名单过滤：<b><code>behavior</code>（eligible 画布）/ <code>time_decay</code>（仅待召回画布）/ <code>config_recalc</code>（一律丢弃）</b>。</p>
 <ol>
-<li><b>对内消费（单一写入源 + 并发防空窗，Codex #10）</b>：</li>
+<li><b>两阶段删除锁规范</b>：</li>
 </ol>
-<p>- 取消旅程侧自建 <code>stage_canvas_rel</code> 写表，阶段与画布关联关系<b>唯一由 <code>marketing-canvas-v2</code> 维护</b>；</p>
-<p>- 按阶段查询运行中画布摘要；按 <code>member_id</code> 查询参与中的画布列表；</p>
-<p>- <b>两阶段删除锁</b>：删除阶段前调用 <code>POST /canvas/stage-refs/lock-and-check</code>（携带 <code>stage_key</code> + <code>delete_token</code>，短 TTL），并在画布侧「保存为未开始 / 启动为进行中」时强校验 <code>stage.status == 'on' &amp;&amp; !stage.deleted</code>（硬拒绝启动引用已删/停用阶段的画布）；接口不可达时 <code>fail-closed</code> 暂缓删除。</p>
+<p>- <b>锁持有方</b>：<code>marketing-canvas-v2</code> 维护租约表 <code>stage_delete_lease (company_id, stage_key, delete_token, holder_service, expires_at)</code>；</p>
+<p>- <b>粒度与 TTL</b>：<code>(company_id, stage_key)</code>，默认 TTL <b><code>60s</code></b>（崩盘/超时自动释放，防止僵尸锁）；</p>
+<p>- <b>失败恢复与可靠通知</b>：旅程侧检查通过后在 <code>60s</code> 内完成软删并同事务写入 <code>stage_deleted</code> outbox（至少一次投递，画布侧按 <code>delete_token</code> 幂等将草稿/暂停节点标红「引用失效」）；画布侧在「保存为未开始 / 启动为进行中」时强校验 <code>stage.status == 'on' &amp;&amp; !stage.deleted</code>；接口不可达时 <code>fail-closed</code> 暂缓删除。</p>
 <ol>
-<li><b>催首单发送前实时复查（Codex #10）</b>：</li>
+<li><b>催首单发送前实时复查与竞态处理</b>：</li>
 </ol>
-<p>- 画布执行面向「新注册会员」的催首单「发消息/发券」节点前，<b>必须增加实时复查</b>：若会员已存在 <code>paid</code>（已付款待收货）订单，强制跳过触达并记录 <code>skip_reason = has_unsettled_order</code>。</p></div><div class="card spec-doc" id="05-conflicts-gaps-and-roadmap"><h1>05 · 代码出入清单、规则演进澄清与工程落地路线（会员旅程 2.0）</h1>
+<p>- 全渠道未完结订单状态枚举统一在 <code>order_settle_status</code> 维护：<code>unsettled_order_statuses = { PAID_PENDING_SHIP, SHIPPED_PENDING_RECEIPT, PARTIAL_SHIPPED }</code>；</p>
+<p>- 画布发催首单节点前，先写幂等发送守卫键 <code>(company_id, member_id, canvas_id, node_id, biz_date)</code> 并原子复查是否存在 <code>unsettled_order_statuses</code> 订单；命中则跳过触达并记 <code>skip_reason = has_unsettled_order</code>；若在「复查 → 第三方下发」毫秒窗口内恰好收到付款回调，产生 <b><code>post_send_conflict_metric</code></b> 指标供运营审计。</p>
+<h3>本章验收用例（<code>AC-04-*</code>）</h3>
+<ul>
+<li><b><code>AC-04-01</code>（并发不丢事件）</b>：全量重算期间注入 1 笔新订单完结事件，CAS 失败后必须入快路径单会员补算队列，最终阶段与最新订单 + 最新 <code>config_version</code> 一致。</li>
+<li><b><code>AC-04-02</code>（删除锁 TTL 恢复）</b>：调用 <code>lock-and-check</code> 拿到 <code>delete_token</code> 后模拟旅程侧崩溃，60 秒后租约自动释放，画布侧可正常引用启动。</li>
+<li><b><code>AC-04-03</code>（催首单拦截）</b>：会员已付款待收货（状态在 <code>unsettled_order_statuses</code> 内），催首单画布节点必须跳过发送并落 <code>skip_reason=has_unsettled_order</code>。</li>
+<li><b><code>AC-04-04</code>（三方互斥勾稽）</b>：重算进行中随机采样水位 <code>W</code>，<code>settled + pending == total_active</code> 误差严格为 <code>0</code>；重算完后 <code>pending == 0</code> 且 <code>settled == total_active</code>。</li>
+<li><b><code>AC-04-05</code>（回滚不断画布）</b>：切回 v1 读指针后，稳定期内创建的画布仍可通过 <code>stage_key_alias</code> 正常读取阶段名称并运行。</li>
+</ul></div><div class="card spec-doc" id="05-conflicts-gaps-and-roadmap"><h1>05 · 代码出入清单、规则演进澄清与工程落地路线（会员旅程 2.0）</h1>
 <p>整合来源：总控参考区 <code>docs/reference/xiaoyou-ros-2.0/docs/code-vs-prototype.md</code>、<code>_rules.json</code>、<code>testcases.csv</code>。</p>
 <hr>
 <h2>一、现有线上代码（<code>crm_next</code>）vs 2.0 原型出入（会员旅程部分）</h2>
@@ -486,7 +533,7 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <li><b>【板块二 · 变更重算与防误触发】</b></li>
 </ol>
 <p>- <b>分类异步单并发重算</b>：改使用中规则 / 启动 / 删除 / 调序触发异步全量重算（租户级单并发、新任务覆盖旧任务、防连点冷却）；新增（默认未启用）与暂停不重算（取代旧 <code>#60</code> 不重算及无保护全重算）。</p>
-<p>- <b>重算流转严禁触发画布</b>：仅真实行为流转（<code>source = behavior</code>）发布 <code>stage_enter</code> 触发画布；重算/删阶段/初始化（<code>source = recalc</code>）一律屏蔽画布触发，存量补发走画布定向圈人。</p>
+<p>- <b>重算流转严禁触发画布</b>：仅真实行为流转（<code>source = behavior</code>）发布 <code>stage_enter</code> 触发画布；重算/删阶段/初始化（<code>source = config_recalc</code>）一律屏蔽画布触发，存量补发走画布定向圈人。</p>
 <p>- <b>保存状态与条件非空</b>：新建保存为「未启用」，编辑「使用中」阶段保存保持「使用中」（修复原型 <code>doSave()</code> 自动置 <code>off</code> 缺陷）；非系统阶段保存时至少保留 1 条进入条件（禁删空，作废补遗 16），停用统一走暂停/删除。</p>
 <p>- <b>删除与只读审计</b>：暂停/未启用即可删除（不校验 0 会员，取代旧 <code>#50</code>），原会员异步重算按阶梯保底归位；变更记录严格只读保留 90 天，不提供一键回滚接口。</p>
 <ol>
@@ -494,21 +541,21 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 </ol>
 <p>- <b>订单状态码与全渠道退款</b>：统一走 <code>order_settle_status</code> 映射表，线上完结为 <code>100</code>（修正原 <code>02</code> 误写 <code>250</code> 取消码）；<b>商城完结后售后退款 + 零售退款 + 线下退款全部监听实时回冲</b>；首消仍以订单完结为准，新注册催首单类画布排除「已有已支付待收货订单」的会员。</p>
 <p>- <b>6 类字段池与 4 项字段修复</b>：统一为 6 大类（补回「社交」）；「添加企微成员（个）」修正为该会员添加的有效企微员工/导购去重数（<code>COUNT(DISTINCT staff_id)</code>）；「小程序登录次数」「分享内容次数」按天去重并纳入周期天数上限校验；移除冗余无单位的「交易·首单消费」；4 个关系类无后缀字段纳入 <code>NO_REMIND</code> 并明确「当前有效 / 周期内变更」语义。</p>
-<p>- <b>默认 RFM 规则与租户级【全局统计口径设置】</b>：4 个普通阶段开箱默认统一为纯交易三维（<code>订单数 + 累计消费金额 + 客单价</code>），移除原活跃/复购默认自带的「浏览商详 / 活动参与」必选项（两字段保留在字段池由运营按需自配，系统不做纯电商自动识别）；主页右上角新增租户级【全局统计口径设置】弹窗配置客单价排除订单范围，<b>仅限订单主表 2 项（排除 0 元/赠品/积分单 + 排除单笔实付低于 <code>N</code> 元小单），永久不做按商品分类排除</b>；排除规则仅作用于客单价、不影响订单数与累计消费金额，保存后触发单并发异步重算（<code>source = recalc</code>）。</p>
-<p>- <b>判定周期收敛与存量迁移</b>：下线「自然月 / 自然年」，仅保留「滚动最近 N 天」与「永久」；上线脚本将存量 <code>自然月 → 滚动 30 天</code>、<code>自然年 → 滚动 365 天</code>，同步执行单调校验、写「系统升级」审计记录并弹首屏公告，重算走 <code>source = recalc</code> 不触发画布。</p>
-<p>- <b>条件去重、进阶校验与排序闭环</b>：同阶段内同一「分类 + 字段」默认仅允许出现 1 次；进阶性校验实行「硬拦截（周期单调含 <code>永久 = +∞</code>、同字段 <code>AND</code> 门槛倒挂）+ 强风险二次确认（<code>OR</code> 或无交集字段）」；普通阶段【排序】保存前同步执行进阶性校验防死锁，并放开<b>待召回阶段组内独立排序</b>。</p>
+<p>- <b>默认 RFM 规则与租户级【全局统计口径设置】</b>：4 个普通阶段开箱默认统一为纯交易三维（<code>订单数 + 累计消费金额 + 客单价</code>），移除原活跃/复购默认自带的「浏览商详 / 活动参与」必选项（两字段保留在字段池由运营按需自配，系统不做纯电商自动识别）；主页右上角新增租户级【全局统计口径设置】弹窗配置客单价排除订单范围，<b>仅限订单主表 2 项（排除 0 元/赠品/积分单 + 排除单笔实付低于 <code>N</code> 元小单），永久不做按商品分类排除</b>；排除规则仅作用于客单价、不影响订单数与累计消费金额，保存后触发单并发异步重算（<code>source = config_recalc</code>）。</p>
+<p>- <b>判定周期收敛与存量迁移</b>：下线「自然月 / 自然年」，仅保留「滚动最近 N 天」与「永久」；上线脚本将存量 <code>自然月 → 滚动 30 天</code>、<code>自然年 → 滚动 365 天</code>，同步执行单调校验、写「系统升级」审计记录并弹首屏公告，重算走 <code>source = config_recalc</code> 不触发画布。</p>
+<p>- <b>条件去重、集合蕴含校验与排序闭环（Codex 复审 #1 修正）</b>：同阶段同 <code>cat|sig</code> 限 1 次；无行为天数不受阶段 <code>period</code> 上限约束；引擎以 <code>First-Match</code> 保证确定性，仅在 <code>Satisfy(low) ⊆ Satisfy(high)</code> 数学可证时硬拦截（详见 <code>02</code> §三.2）；重算后仅启用且人数为 0 的普通阶段挂 <code>0 人命中</code> 温和角标。</p>
 <ol>
 <li><b>【板块四 · 统计实时性边界、KPI 数学公式与全景看板架构（2026-12-27 已闭环）】</b></li>
 </ol>
 <p>- <b>时效分层与凌晨跑批窗口</b>：真实业务事件驱动（注册、订单完结、全渠道退款、登录/分享/活动）与当前人数走<b>分钟级实时增量</b>；时间流逝类迁移（滑窗到期降级、待召回进池、预警触发）与看板历史趋势走<b>每日 <code>00:00~05:00</code> 离线跑批</b>（具体执行时点由开发错峰确定），前端文案据实区分。</p>
-<p>- <b>主页 KPI 与规则表转化率闭环</b>：转化/召回类指标统一默认 <b>「近 30 天（滚动）」</b>；单阶段转化率、会员阶段转化率、流失召回占比（含回流至首消/新注册）分母全部修正为「周期内曾处于对应阶段的去重总人数」，严格保证 <code>∈ [0%, 100%]</code>；最高阶占比动态取「当前启用中普通阶段最高阶」并联动改名，移除写死的「目标 10%」。</p>
+<p>- <b>主页 KPI 与规则表转化率闭环</b>：统一为期初 <code>T-30 00:00</code> 去重 Cohort 口径（右开区间 <code>[T-30 00:00, T 00:00)</code>），流失召回分子与看板 <code>lifecycle_recall_episode</code> 子集严格对账。</p>
 <p>- <b>全景看板纯 MySQL 降载、预计算与 6 项微观口径闭环</b>：</p>
 <p>- 仅「阶段分布」走实时（同比直查每日「阶段人数日快照表」），其余 7 板块走 <b>T+1 预计算</b>，日期筛选收敛为 <b>5 档固定时间桶</b>（<code>近 7 / 30 / 90 / 180 / 365 天</code>）；大区维度已注册会员按<b>当前归属大区</b>归集（空大区跳过），<b>潜客按线索归属导购/门店映射大区、未分配归「未分配」</b>；</p>
 <p>- <b>板块 2 留存热力图</b>：走<b>月度预计算表</b>（每月 1 号固化上月格，切换起止月仅行切片）；明确留存 =「第 M_k 月月末仍处本阶段或更高普通阶段（未待召回未注销）」，<b>移除潜客与休眠/流失，仅保留 6 个正向阶段</b>；</p>
-<p>- <b>板块 3 阶段转化漏斗</b>：采用 <b>「向上穿透计入（阶梯累积）」</b>，跨级晋升视同穿透中间前置正向阶段，数学保证漏斗严格递减；</p>
-<p>- <b>板块 4 召回漏斗</b>：基于 <code>lifecycle_recall_episode</code> 严格互斥区分「触达召回（<code>entered_at ≤ first_touch_at &lt; recalled_at</code>）」与「自然回流（<code>first_touch_at IS NULL</code>）」，漏斗下方提示自然回流人数实现与主页总召回对账闭环；【稳定留存规则配置】<b>去除天数选择、仅允许按月配置</b>（如 2~6 个月），改为租户级配置，保存后异步/次日 T+1 生效；</p>
+<p>- <b>板块 3 阶段转化漏斗</b>：向上穿透计入，取消「必然递减」假设（若出现倒挂标 <code>!</code> 提示）。</p>
+<p>- <b>板块 4 召回漏斗</b>：基于 <code>lifecycle_recall_episode</code> 严格互斥区分「触达召回（<code>last_touch_at</code> 归因窗口 <code>[last_touch_at, last_touch_at + 30d)</code>）」与「自然回流（<code>last_touch_at IS NULL</code>）」，漏斗下方提示自然回流人数实现与主页总召回对账闭环；【稳定留存规则配置】<b>去除天数选择、仅允许按月配置</b>（如 2~6 个月），改为租户级配置，保存后异步/次日 T+1 生效；</p>
 <p>- <b>板块 5 停留时长</b>：中位数/P50 离线落表，<b>直接下线无定义基准的「超期未流转」列</b>；</p>
-<p>- <b>板块 7 消费贡献</b>：先按「会员日净消费表」汇总，统一按<b>会员当前归属阶段</b>归集，不展示（或固定置 <code>¥0 / —</code>）潜客与新注册会员；</p>
+<p>- <b>板块 7 消费贡献</b>：读「会员日净消费表」按快照水位 <code>data_as_of</code> 归属阶段归集，排除 <code>potential</code> 与 <code>newreg</code>。</p>
 <p>- <b>板块 8 召回触达分析</b>：基于「待召回生命周期宽表」聚合，触达范围收窄为系统自动化触达、成本与画布 ROI 同源、回流后 30 天留存加满 30 天成熟期保护。</p>
 <ol>
 <li><b>【板块五 · AI 分析移出 2.0（延至 3.0）、跨模块写入权与删除保护（2026-12-27 已闭环）】</b></li>
@@ -516,7 +563,7 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <p>- <b>AI 模型分析与建议移出 2.0，顺延至 3.0</b>：主页「运营洞察」（1 处）与全景看板「系统优化建议」（7 处）共 8 处 AI 区块全部移出 2.0（二期）范围；2.0 前端不渲染 AI 卡片与导出 AI 区块，后端不建 <code>ai_generation</code> 表、不开发 <code>/api/ai/*</code> 接口与 L1~L9 模型调用，统一留待 3.0 建设。</p>
 <p>- <b>跨模块单一写入源 + 删除前置引用分级拦截</b>：</p>
 <p>- 阶段与画布关联关系<b>唯一由 <code>apps/marketing-canvas-v2</code> 维护</b>，旅程侧不建写表、严格只读反查（加短缓存与超时降级）；</p>
-<p>- 删除阶段前先调 <code>GET /canvas/stage-refs?stage_key={key}</code> 检查全部引用位置（触发器 / 条件节点 / 营销目标，超时 <code>fail-closed</code> 暂缓删除）：① 有「进行中/未开始」画布 → <b>强拦截禁删</b>，弹窗列清单支持跳转；② 仅有「草稿/暂停」画布 → 二次确认放行并通知画布侧节点标红，<b>修复前禁止发布或恢复启动</b>；③ 仅有「已结束」画布 → 直接放行，<code>member_stage_def</code> 逻辑软删保留历史名供报表回显；</p>
+<p>- 删除阶段前先调 <code>POST /canvas/stage-refs/lock-and-check</code>（画布侧 <code>(company_id, stage_key)</code> 租约锁 TTL <code>60s</code>） 检查全部引用位置（触发器 / 条件节点 / 营销目标，超时 <code>fail-closed</code> 暂缓删除）：① 有「进行中/未开始」画布 → <b>强拦截禁删</b>，弹窗列清单支持跳转；② 仅有「草稿/暂停」画布 → 二次确认放行并通知画布侧节点标红，<b>修复前禁止发布或恢复启动</b>；③ 仅有「已结束」画布 → 直接放行，<code>member_stage_def</code> 逻辑软删保留历史名供报表回显；</p>
 <p>- 暂停阶段不拦截，但若有进行中关联画布需弹窗提醒。</p>
 <p>- <b>唯一阶段 Key 与只读原型避坑</b>：全端统一唯一 <code>stage_key</code> 枚举（<code>potential / newreg / first / active / repeat / loyal / vip / dormant / lost</code>），废除跨页映射；研发与测试一律以 <code>docs/01~05</code> 为准，原型 <code>prototype/</code> 保持只读冻结仅作视觉参考。</p>
 <ol>
@@ -559,7 +606,7 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <hr>
 <h2>五、建议的 3 阶段工程落地路线</h2>
 <ol>
-<li><b>阶段 1（M1 · 阶段引擎与数据底座）</b>：落地独立阶段表（潜客独立存库 + 软删保真）+ 阶梯保底纯函数引擎（从高到低、普通优先于待召回、跨级晋升、无观察期、注销排除）+ 6 类字段池校验与只读变更审计 + 租户级单并发重算队列（<code>source = recalc</code> 屏蔽画布触发）+ 一期→二期升级迁移脚本与单元测试。</li>
+<li><b>阶段 1（M1 · 阶段引擎与数据底座）</b>：落地独立阶段表（潜客独立存库 + 软删保真）+ 阶梯保底纯函数引擎（从高到低、普通优先于待召回、跨级晋升、无观察期、注销排除）+ 6 类字段池校验与只读变更审计 + 租户级单并发重算队列（<code>source = config_recalc</code> 屏蔽画布触发）+ 一期→二期升级迁移脚本与单元测试。</li>
 <li><b>阶段 2（M2 · 旅程运营与列表抽屉）</b>：补齐主页阶段转化率（消除 P0 占位）、分类异步重算与只读变更记录弹窗、租户级全局客单价口径弹窗（仅 2 项订单主表规则）、8 阶段会员列表可配置列（点潜客跳销售线索）与旅程详情抽屉（含「参与中的画布」只读对接）。</li>
 <li><b>阶段 3（M3 · 全景看板、标签线索与公共沉淀）</b>：完善 8 板块全景看板（纯 MySQL 5 档固定时间桶 T+1 预计算 + 4 张快照/宽表回补 + 拖拽配置/放大，不含 AI 建议区块），与 <code>apps/marketing-canvas-v2</code> 协同将阶段/标签契约下沉至根目录 <code>packages/</code>；<b>AI 模型洞察与建议统一顺延至 3.0 建设</b>。</li>
 </ol>

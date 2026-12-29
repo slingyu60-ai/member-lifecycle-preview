@@ -869,7 +869,7 @@
     "k": "change",
     "f": "member-lifecycle-ops.html",
     "p": "会员旅程主页（生命周期运营）",
-    "t": "普通阶段与待召回阶段分别在各自组内独立排序；普通阶段保存前做单调性校验：周期倒挂 / forever 排在 days 前 / AND 同字段非严格递进硬拦截；OR 或无共同字段弹窗强风险确认。"
+    "t": "【已由 #247 覆盖】普通阶段与待召回阶段分别在各自组内独立排序；校验口径统一以 #247（First-Match + Satisfy(low) ⊆ Satisfy(high) 集合蕴含硬拦截）为准。"
   },
   {
     "i": "235",
@@ -897,7 +897,7 @@
     "k": "change",
     "f": "member-lifecycle-stage-rules.html",
     "p": "阶段规则配置",
-    "t": "按天计量阈值 ≤ 统计周期天数校验覆盖：无消费行为天数、无登录天数、小程序登录次数（按天去重）、分享内容次数（按天去重）；forever 周期视作 Infinity。条件重复检测 key 收敛为 cat|sig（同字段不可重复配置）。"
+    "t": "【已由 #247 覆盖】周期天数上限校验仅覆盖按天去重计数的 小程序登录次数 / 分享内容次数（无消费/无登录天数为瞬时距今时长，不受 period 上限限制）；同字段重复检测 key 为 cat|sig。"
   },
   {
     "i": "239",
@@ -953,27 +953,27 @@
     "k": "change",
     "f": "*",
     "p": "全模块",
-    "t": "【Codex #1/#2/#3】暂停 = 禁止新会员进入、原会员仅可升阶允许滞留；并发引入 config_version + event_watermark_ts 乐观锁与 MQ/outbox 补放；流转 source 扩为 3 枚举：behavior（触发画布）/ time_decay（仅触发待召回画布）/ config_recalc（绝不触发画布）。"
+    "t": "【覆盖 #239/#244 · Codex 复审 #3/#4】完整状态转移表补全暂停待召回升阶/回流；单写者分区 + transactional outbox + offset 屏障 + CAS 失败入单会员快路径补算队列 + DLQ；source 扩为 3 枚举：behavior / time_decay（进待召回触发唤醒画布）/ config_recalc（绝不触发）。"
   },
   {
     "i": "247",
     "k": "change",
     "f": "*",
     "p": "全模块",
-    "t": "【Codex #4/#6/#13】快照与预计算表一律改为 stage_key 纵表模型（返回 stage_meta[]）；引擎采用确定性 First-Match，保存/排序去掉黄色风险框，仅硬拦截 100% 可证的绝对吞没（均 AND + 同比较符 + 高阶周期 ≤ 低阶周期但阈值未更严）；异步重算期间允许显示「重算中」，完成后仅启用普通阶段为 0 才挂「0 人命中」温和角标（不做实时试算）；灰度勾稽公式含 pending_recalc_cnt。"
+    "t": "【覆盖 #234/#238 · Codex 复审 #1/#5/#6】快照与预计算表改为动态 stage_key 纵表（自定义 key c_<tenant_short>_<ulid8> 永不复用）；引擎为确定性 First-Match，仅当 Satisfy(low) ⊆ Satisfy(high) 数学可证时硬拦截（客单价仅同窗口可比、无行为天数不受 period 限制、反例 high=30d≥5 vs low=90d≥10 不误拦）；重算后仅启用普通阶段为 0 才挂「0 人命中」角标。"
   },
   {
     "i": "248",
     "k": "change",
     "f": "member-lifecycle-dashboard.html",
     "p": "全景看板（8 板块）",
-    "t": "【Codex #7/#8/#9/#11】主页 KPI 统一为期初 T-30 去重 Cohort 口径；热力图分母固定为 M0 当月进入队列；漏斗取消必然递减假设（倒挂标 !）；召回归因窗口 [touch_at, touch_at+30d) Last-Touch，成本为已核销券实际抵扣口径，未满 30 天成熟期批次整批置灰；退款跨期归退款完结日；所有离线快照统一水位 data_as_of = D-1 23:59:59.999。"
+    "t": "【覆盖 #241/#242/#243 · Codex 复审 #6】主页 KPI 期初 T-30 Cohort 与看板 episode 对账子集严格相等；休眠→流失复用同 episode_id；后置核销写入 redemption_adj_amt 不改 30 天召回率；退款滚动窗口 GREATEST(0,...) 防负单数；右开水位 data_as_of = D 00:00:00（租户时区）；同一水位三方互斥勾稽。"
   },
   {
     "i": "249",
     "k": "change",
     "f": "member-lifecycle-ops.html",
     "p": "会员旅程主页（生命周期运营）",
-    "t": "【Codex #10/#12/#14】删除阶段前采用两阶段 POST /canvas/stage-refs/lock-and-check + 画布启动强校验；催首单发送前实时复查未完结订单（skip_reason=has_unsettled_order）；存量迁移前置 MCP 4 项核验、冲突标 needs_review=1；全站生效 SLA 统一为「后台异步队列重算（大租户最迟次日 00:00~05:00 完成）」。"
+    "t": "【覆盖 #235 · Codex 复审 #7/#8】删除锁由画布侧 stage_delete_lease 持有（(company_id, stage_key)，TTL 60s），软删写 outbox stage_deleted 幂等通知；催首单发送前查全渠道 unsettled_order_statuses 并记 skip_reason=has_unsettled_order；迁移冲突标 needs_review=1 且禁止超 Batch 1 放量（SLA 7 天），支持 stage_key_alias 无损回滚。"
   }
 ]
