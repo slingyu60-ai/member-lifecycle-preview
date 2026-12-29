@@ -692,9 +692,9 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="3.6"/><path d="M12 12l6.2-6.2"/></svg>
             全景看板
           </button>
-          <button class="btn-ghost" id="btnScope" onclick="openScope()" title="全局统计口径：客单价（AOV）剔除规则，租户级生效">
+          <button class="btn-ghost" id="btnScope" onclick="openScope()" title="设置哪些订单不计入「客单价」计算">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-            全局统计口径设置
+            客单价计算设置
           </button>
           <button class="btn-ghost" onclick="showHistory()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 12a8.4 8.4 0 1 0 2.6-6.1"/><path d="M3.6 4.6V9H8"/><path d="M12 8.1v4.3l3.1 1.8"/></svg>
@@ -882,16 +882,16 @@
 <!-- 2.0：全局统计口径设置（租户级，客单价 AOV 剔除规则） -->
 <div class="cf-mask" id="scopeMask" style="z-index:88">
   <div class="cf-box" style="width:520px;">
-    <div class="cf-head">全局统计口径设置</div>
+    <div class="cf-head">客单价计算设置</div>
     <div class="cf-body">
       <div style="font-size:12.5px;color:#6B7280;line-height:1.78;margin-bottom:10px;">
-        作用于全部阶段规则中的<b>「客单价」</b>字段及全景看板中的客单价指标（租户级）。保存后<b>后台异步重算</b>，次日 00:00~05:00 离线校准前完成。
+        设置哪些订单不计入<b>「客单价」</b>计算，对所有阶段规则和看板统一生效。修改后系统将在后台自动更新数据。
       </div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#2A3140;margin-bottom:10px;cursor:pointer;">
-        <input type="checkbox" id="scopeZero" checked style="margin-top:3px;"> <span>① 排除 <b>0 元 / 赠品 / 积分兑换</b>订单</span>
+        <input type="checkbox" id="scopeZero" checked style="margin-top:3px;"> <span>排除 <b>0 元、赠品、积分兑换</b>订单<span style="color:#9CA3AF;font-size:12px;margin-left:6px;">（默认排除）</span></span>
       </label>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#2A3140;cursor:pointer;">
-        <input type="checkbox" id="scopeLow"> <span>② 排除实付金额 &lt;</span>
+        <input type="checkbox" id="scopeLow"> <span>排除实付金额低于</span>
         <input type="number" id="scopeLowN" min="1" step="1" value="100" style="width:86px;height:28px;border:1px solid #E5E7EB;border-radius:6px;padding:0 8px;"> <span>元的订单</span>
       </label>
       <div id="scopeErr" style="color:#DC2626;font-size:12px;margin-top:8px;min-height:16px;"></div>
@@ -1903,13 +1903,13 @@
       return;
     }
     var c = { zero: document.getElementById('scopeZero').checked, low: low, lowN: low ? parseInt(raw, 10) : (old.lowN || 100) };
-    if(scopeText(c) === scopeText(old)){ closeScope(); toast('统计口径没有变化'); return; }
+    if(scopeText(c) === scopeText(old)){ closeScope(); toast('设置没有变化'); return; }
     localStorage.setItem(SCOPE_KEY, JSON.stringify(c));
     var d = new Date(), p = n => String(n).padStart(2, '0');
     HISTORY.unshift({ t: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()),
       op:'超级管理员，捷橙信息', k:'config', before:'客单价口径：' + scopeText(old), txt:'客单价口径：' + scopeText(c) });
     closeScope();
-    toast('✓ 已保存，进入后台异步队列重算（大租户最迟次日 00:00~05:00 离线窗口完成）');
+    toast('✓ 已保存，系统将在后台自动更新数据');
   }
   document.getElementById('scopeMask').addEventListener('mousedown', e => {
     if(e.target === document.getElementById('scopeMask')) closeScope();
@@ -2099,7 +2099,7 @@
 <!-- C2_MARKS_BEGIN 2.0 改动点虚线标示（原型展示用，勿手改） -->
 <script>
 window.CHG_MARKS = [
-  { "sel": "#btnScope", "label": "新增 · 全局统计口径", "tip": "改前：无\n改后：新增【全局统计口径设置】，租户级配置客单价（AOV）剔除规则：① 0 元 / 赠品 / 积分兑换单（默认勾选）② 实付 < N 元（默认 100）；保存写变更记录，后台异步重算" },
+  { "sel": "#btnScope", "label": "新增 · 客单价计算设置", "tip": "改前：无\n改后：新增【客单价计算设置】，配置哪些订单不计入客单价计算：① 0 元 / 赠品 / 积分兑换单（默认勾选）② 实付 < N 元（默认 100）；保存写变更记录，后台异步重算" },
   { "sel": "#stageCap", "label": "改动 · 阶段上限", "tip": "改前：阶段总数 9 / 10（含 3 个系统阶段）\n改后：自定义阶段 6 / 10，系统阶段（潜客 / 新注册 / 首消）不计入上限" },
   { "sel": "#kpiTopCard", "label": "改动 · 最高阶段卡片", "tip": "改前：固定「高价值会员占比」，副文案「目标 10%」\n改后：动态取已启用普通阶段中排序最高的阶段名，副文案改为「vs 上月」" },
   { "sel": "#statStampBar", "label": "改动 · 计算口径", "tip": "改前：实时计算（分钟级增量）\n改后：事件实时 + 每日 00:00~05:00 离线校准；KPI 统一滚动最近 30 天" },

@@ -796,9 +796,9 @@ const PERIOD_TYPES = [
   { k:'days',    t:'滚动最近 N 天' },
   { k:'forever', t:'永久' }
 ];
-const PERIOD_MIGRATE = { month:'30', year:'365' };
 function migratePeriod(st){
-  if(st && PERIOD_MIGRATE[st.periodType]){ st.period = PERIOD_MIGRATE[st.periodType]; st.periodType = 'days'; }
+  var map = { month:'30', year:'365' };
+  if(st && map[st.periodType]){ st.period = map[st.periodType]; st.periodType = 'days'; }
   return st;
 }
 const PERIOD_HINT = {
