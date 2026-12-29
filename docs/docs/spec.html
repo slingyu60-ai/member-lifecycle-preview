@@ -333,7 +333,7 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <li><code>distribution</code> — 阶段分布（<b>实时聚合</b>；<code>vs 上月 / 上季度 / 去年同期</code> 同比直查每日「阶段人数日快照表」做减法）</li>
 <li><code>retention</code> — 留存热力图（<b>月度 T+1 预计算</b>；默认展示近 12 个月 <code>M0~M11</code>，每月 1 号固化上月格、当月仅重算最新列；切换起止月份仅对预计算表行切片）：</li>
 </ol>
-<p>- <b>唯一留存口径与空态展示（Codex 复审 #6 / #8）</b>：分母 = 指定自然月 <b><code>M0</code> 当月进入该阶段的去重会员队列 <code>base_cnt</code></b>（<b>统一为「当月进入队列」，不再混用「期初在阶段」</b>）；<code>M0</code> 单元格固定展示 <b><code>100.0%</code></b>；<code>M_k</code>（<code>k ≥ 1</code>）= 第 <code>M_k</code> 月月末仍处于「本阶段或更高普通阶段」（未掉入休眠/流失且未注销）的占比；<b>尚未到达月末的当月/未来列统一展示 <code>—</code>（观察中，不填 <code>0%</code>、不着色）</b>；动态展示正向阶段（预置 6 个：新注册 → 高价值）；</p>
+<p>- <b>唯一留存口径与空态展示（Codex 复审 #6 / #8）</b>：分母 = 指定自然月 <b><code>M0</code> 当月进入该阶段的去重会员队列 <code>base_cnt</code></b>（<b>统一为「当月进入队列」，不再混用「期初在阶段」</b>）；<code>M0</code> 单元格仅在 <code>base_cnt &gt; 0</code> 时展示 <b><code>100.0%</code></b>，<b><code>base_cnt == 0</code> 时统一展示 <code>—</code></b>（与 §一 零分母规则一致）；<code>M_k</code>（<code>k ≥ 1</code>）= 第 <code>M_k</code> 月月末仍处于「本阶段或更高普通阶段」（未掉入休眠/流失且未注销）的占比；<b>尚未到达月末的当月/未来列统一展示 <code>—</code>（观察中，不填 <code>0%</code>、不着色）</b>；动态展示正向阶段（预置 6 个：新注册 → 高价值）；</p>
 <ol>
 <li><code>progression</code> — 阶段转化漏斗（<b>T+1 预计算</b>；动态按 <code>stage_meta[]</code> 渲染，纯色填充 + 白描边）：</li>
 </ol>
@@ -367,7 +367,7 @@ th{background:#F9FAFB;font-weight:600;color:#374151;white-space:nowrap}
 <p>- <code>AC-03-01</code>（二次进流失反例）：会员 <code>T-35</code> 进流失（E1）→ <code>T-25</code> 回流 → <code>T-10</code> 再进流失（E2）→ <code>T-5</code> 回流；主页 <code>S_0(30d)</code> 仅含 <code>(m, E1)</code>，分子严格计 <b>1</b>，不计 E2。</p>
 <p>- <code>AC-03-02</code>（跨桶对账边界）：看板切到 <code>90d</code> 或指定单一华东大区时，使用 <code>S_0(90d)</code> / 华东子集，<b>不要求</b>与主页全量 30 天 KPI 相等；切回 <code>30d + 全部大区 + 流失会员</code> 且同水位时必须严格相等。</p>
 <p>- <code>AC-03-03</code>（跨批次成本归属）：同一 <code>episode</code> 先发短信批次 B1（¥0.05）、再发带券批次 B2（¥0.05 + 核销券 ¥20）后回流 → B1 仅记自身短信费 ¥0.05（0 成功），B2 记短信费 ¥0.05 + 核销券 ¥20（1 成功）；触达前已核销的券不计入 B2。</p>
-<p>- <code>AC-03-04</code>（召回人数为 0 &amp; <code>M0</code>/未月末）：某分桶召回成功数为 <code>0</code> 时单人成本显示 <code>—</code>；热力图 <code>M0</code> 显示 <code>100.0%</code>，未到月末列显示 <code>—</code>。</p>
+<p>- <code>AC-03-04</code>（召回人数为 0 &amp; <code>M0</code>/未月末）：某分桶召回成功数为 <code>0</code> 时单人成本显示 <code>—</code>；热力图 <code>M0</code> 在 <code>base_cnt &gt; 0</code> 时显示 <code>100.0%</code>、在 <code>base_cnt == 0</code> 时显示 <code>—</code>，未到月末列显示 <code>—</code>。</p>
 <p>- <code>AC-03-05</code>（右开水位与时区）：租户时区 <code>D 00:00:00</code> 整点完结的订单不计入 <code>D-1</code> 快照，计入 <code>D</code> 日快照。</p>
 </blockquote>
 <h3>2. 看板交互与配置能力</h3>
