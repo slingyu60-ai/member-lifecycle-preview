@@ -258,7 +258,7 @@
   .logic-help .lh.on { color: #D97706; }
   .logic-help .lh.on b { color: #FD9026; }
 
-  /* ===== 统计周期（永久 / 自然年 / 自然月 / 指定天数） ===== */
+  /* ===== 统计周期（2.0：滚动最近 N 天 / 永久） ===== */
   .period-body select { min-width: 112px; padding: 7px 28px 7px 10px; border: 1px solid var(--grey-300); border-radius: 6px; font-size: 13px;
     color: var(--grey-600); background-color: #fff; outline: none; font-family: inherit;
     appearance: none; -webkit-appearance: none; background-repeat: no-repeat; background-position: right 9px center;
@@ -544,7 +544,7 @@ const ALL_CATS = ['互动','交易','风险','事件','关系','社交'];
    2026-10-28（r89）再移除：事件·分销行为（默认规则已不考核，字段不再出现在条件配置中） */
 const CAT_FIELDS = {
   互动: ['浏览商品详情页次数','加购商品数量','小程序登录次数','活动参与次数'],
-  交易: ['订单数','客单价','累计消费金额','首单消费','退单次数','退单金额'],
+  交易: ['订单数','客单价','累计消费金额','退单次数','退单金额'],   /* 2.0：去掉「首单消费」——首单由系统阶段「首消会员」承接 */
   风险: ['取消公众号关注','无登录天数','无消费行为天数'],
   事件: ['完成注册','领取优惠券'],
   关系: ['关联导购归属','关联店铺归属','变更店铺归属','变更导购归属'],
@@ -554,7 +554,7 @@ const CAT_FIELDS = {
 const NO_SUFFIX = ['关联导购归属','关联店铺归属','变更店铺归属','变更导购归属',
                    '取消公众号关注','完成注册'];
 /* 纯行为型条件：连「提醒阈值」也不需要配置（行为本身即终态信号，无程度可分） */
-const NO_REMIND = ['取消公众号关注','完成注册'];
+const NO_REMIND = ['取消公众号关注','完成注册','关联导购归属','关联店铺归属','变更店铺归属','变更导购归属'];   /* 2.0：关系类 4 个字段为状态信号，不配提醒阈值 */
 const isNoSuffix = sig => NO_SUFFIX.indexOf(sig) > -1;
 const isNoRemind = sig => NO_REMIND.indexOf(sig) > -1;
 /* 2026-10-20（r66）：字段口径。字段旁的「?」悬停可见，同一份口径写入后端字段字典。
@@ -563,7 +563,7 @@ const FIELD_TIPS = {
   '小程序登录次数': '按天去重：同一天多次登录只计 1 次，指标值 = 统计周期内有登录的天数。',
   '活动参与次数': '仅统计<b>商城营销中的商城玩法活动</b>（限时折扣、满减满折、满赠、N 元任选、搭配宝、积分商城、秒杀、支付营销、礼品卡、弹窗广告、第 X 件 X 元、幸运福袋、商家运费险、定金膨胀、固定搭配、加价购、抽奖活动等）；短信、企微、线下门店活动不计入。',
   '分享内容次数': '仅统计<b>小程序内</b>的分享行为（分享给好友 / 群 / 朋友圈）；按天去重，同一天多次分享只计 1 次，指标值 = 统计周期内有分享的天数。',
-  '添加企微成员（个）': '统计周期内成功添加为企微好友的会员<b>去重人数</b>；同一会员重复添加只计 1 人。'
+  '添加企微成员（个）': '去重的企业微信员工/导购人数（COUNT DISTINCT staff_id）：统计周期内会员添加的不同企微成员数，同一成员重复添加只计 1 个。'
 };
 const fieldsOf = cat => CAT_FIELDS[cat] || [];
 const ALL_SIGS = Object.keys(CAT_FIELDS).reduce((a, k) => a.concat(CAT_FIELDS[k]), []);
@@ -614,9 +614,7 @@ const STAGES = [
     enter:[
       { cat:'交易', sig:'订单数',             op:'≥', val:'1' },
       { cat:'交易', sig:'累计消费金额',       op:'≥', val:'1000' },
-      { cat:'交易', sig:'客单价',             op:'≥', val:'500' },
-      { cat:'互动', sig:'浏览商品详情页次数', op:'≥', val:'2' },
-      { cat:'互动', sig:'活动参与次数',       op:'≥', val:'1' }
+      { cat:'交易', sig:'客单价',             op:'≥', val:'500' }
     ],
   },
   {
@@ -627,8 +625,7 @@ const STAGES = [
     enter:[
       { cat:'交易', sig:'订单数',             op:'≥', val:'3' },
       { cat:'交易', sig:'累计消费金额',       op:'≥', val:'5000' },
-      { cat:'交易', sig:'客单价',             op:'≥', val:'800' },
-      { cat:'互动', sig:'浏览商品详情页次数', op:'≥', val:'3' }
+      { cat:'交易', sig:'客单价',             op:'≥', val:'800' }
     ],
   },
   {
@@ -681,6 +678,7 @@ const STAGES = [
   }
 ];
 
+STAGES.forEach(migratePeriod);   /* 2.0：存量 month / year 周期迁移 */
 let current = 'potential';
 /* 支持 ?stage=<key> 直接进入指定阶段的配置（主页配置规则表「编辑」入口） */
 const STAGE_QS = new URLSearchParams(location.search).get('stage');
@@ -792,19 +790,23 @@ function baseCardHtml(s){
   </div>`;
 }
 
+/* 2.0：统计周期只保留「滚动最近 N 天」与「永久」；1.0 的自然月 / 自然年已下线，
+   存量配置迁移：month → 滚动最近 30 天、year → 滚动最近 365 天（写入变更记录「系统升级」） */
 const PERIOD_TYPES = [
-  { k:'days',    t:'指定天数' },
-  { k:'month',   t:'自然月' },
-  { k:'year',    t:'自然年' },
+  { k:'days',    t:'滚动最近 N 天' },
   { k:'forever', t:'永久' }
 ];
+const PERIOD_MIGRATE = { month:'30', year:'365' };
+function migratePeriod(st){
+  if(st && PERIOD_MIGRATE[st.periodType]){ st.period = PERIOD_MIGRATE[st.periodType]; st.periodType = 'days'; }
+  return st;
+}
 const PERIOD_HINT = {
-  month:   '按自然月统计：每月 1 日 00:00 重新累计，周期内命中条件即触发判定。',
-  year:    '按自然年统计：每年 1 月 1 日 00:00 重新累计，周期内命中条件即触发判定。',
   forever: '永久有效：不做周期重置，自会员进入该阶段起持续累计判定。'
 };
-/* 统计周期：永久 / 自然年 / 自然月 / 指定天数（选「指定天数」时可配置具体天数） */
+/* 统计周期：滚动最近 N 天 / 永久（选「滚动最近 N 天」时配置具体天数） */
 function periodHtml(s){
+  migratePeriod(s);
   const k = s.periodType || 'days';
   const opts = PERIOD_TYPES.map(t => `<option value="${t.k}"${t.k === k ? ' selected' : ''}>${t.t}</option>`).join('');
   const extra = (k === 'days')
@@ -926,11 +928,11 @@ function refreshDupFlags(){
   });
   return dup;
 }
-/* 条件重复检测：同一阶段内「分类 + 字段 + 比较符 + 取值」全部一致才算重复 */
+/* 条件重复检测（2.0）：同一阶段内「分类 + 字段」相同即视为重复（同字段只能出现一次，避免区间歧义） */
 function dupCondIndexes(list){
   const seen = new Map(), dup = new Set();
   (list || []).forEach((c, i) => {
-    const key = [c.cat, c.sig, c.op, c.val || ''].join('|');
+    const key = [c.cat, c.sig].join('|');
     if(seen.has(key)){ dup.add(i); dup.add(seen.get(key)); }
     else seen.set(key, i);
   });
@@ -946,7 +948,10 @@ const GATE_LOW_BETTER = ['无消费行为天数','无登录天数','退单次数
 function gateKeyOf(c){ return (c.cat || '') + '·' + (c.sig || ''); }
 function gateLowerIsBetter(c){ return GATE_LOW_BETTER.indexOf(c.sig) > -1; }
 function periodDaysOf(st){
-  if(!st || st.periodType !== 'days') return null;
+  if(!st) return null;
+  migratePeriod(st);
+  if(st.periodType === 'forever') return Infinity;   /* 2.0：永久 = 无穷大，排在任何滚动天数之后 */
+  if(st.periodType !== 'days') return null;
   const n = parseInt(st.period, 10);
   return isNaN(n) ? null : n;
 }
@@ -957,7 +962,7 @@ function advanceIssues(){
     const prev = chain[i - 1], cur = chain[i];
     const pp = periodDaysOf(prev), cp = periodDaysOf(cur);
     if(pp != null && cp != null && cp < pp){
-      out.push('「' + cur.name + '」的统计周期（' + cp + ' 天）短于「' + prev.name + '」（' + pp + ' 天）');
+      out.push('「' + cur.name + '」的统计周期（' + (cp === Infinity ? '永久' : cp + ' 天') + '）短于「' + prev.name + '」（' + (pp === Infinity ? '永久' : pp + ' 天') + '）');
       continue;
     }
     if((prev.logic || 'AND') !== 'AND' || (cur.logic || 'AND') !== 'AND') continue;
@@ -1148,9 +1153,9 @@ function uniqueStageName(){
 function startCreate(anchorKey, pos, kind){
   /* 2026-10-20（r67）：普通阶段 + 待召回阶段合计上限 10 个（系统阶段不占名额） */
   const STAGE_CAP = 10;
-  const totalN = STAGES.length;
+  const totalN = STAGES.filter(x => x.kind !== 'system').length;   /* 2.0：仅统计自定义阶段 */
   if(totalN >= STAGE_CAP){
-    toast('阶段总数已达上限 ' + STAGE_CAP + ' 个（含潜客、新注册会员、首消会员 3 个系统阶段），请先删除一个阶段再新建');
+    toast('自定义阶段已达上限 ' + STAGE_CAP + ' 个（系统阶段不计入），请先删除一个阶段再新建');
     return;
   }
   const key = 'st' + (++seq);
@@ -1359,16 +1364,16 @@ function escapeHtml(v){
 /* 阶段类型在「新建阶段」时由主页弹窗确定，编辑页只读（2026-10-19 r53 起不再提供修改入口） */
 const KIND_FULL = { normal:'普通阶段', recall:'待召回阶段' };
 function periodText(s){
+  migratePeriod(s);
   const k = s.periodType || 'days';
   const t = (PERIOD_TYPES.filter(x => x.k === k)[0] || {}).t || '指定天数';
-  return k === 'days' ? (t + '（' + (s.period || '7') + ' 天）') : t;
+  return k === 'days' ? ('滚动最近 ' + (s.period || '7') + ' 天') : t;
 }
 let cfCtx = null;
 /* ===================== 与「会员旅程」主页共享的阶段库 =====================
    本页保存（新建 / 编辑）后写入 localStorage，主页读取后同步到「配置规则表」。
-   两页阶段 key 命名不同：本页 newreg↔主页 new、lost↔主页 churned。 */
+   2.0：两页阶段 key 已统一（potential / first / newreg / … / dormant / lost），不再映射。 */
 const STAGE_SYNC_KEY = 'xros_lifecycle_stages_v1';
-const RULES_TO_OPS_KEY = { newreg:'new', lost:'churned' };
 function loadStageSync(){
   try{ const v = JSON.parse(localStorage.getItem(STAGE_SYNC_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; }catch(_){ return {}; }
 }
@@ -1379,7 +1384,7 @@ function persistStage(s, isNewStage){
     db.created = Array.isArray(db.created) ? db.created : [];
     db.deleted = Array.isArray(db.deleted) ? db.deleted : [];
     const rawKey = s.key || s.draftKey || ('custom_' + Date.now());
-    const key = RULES_TO_OPS_KEY[rawKey] || rawKey;
+    const key = rawKey;
     db.stages[key] = {
       key: key,
       name: s.name || '未命名阶段',
@@ -1392,13 +1397,13 @@ function persistStage(s, isNewStage){
       pending: true,   // r94：规则变更 / 新增阶段 → 回主页后立即重算，标「重算中」
     };
     /* 本页没有的阶段 = 新建（主页据此在规则表末尾追加） */
-    const existInOps = ['potential','new','active','repeat','loyal','vip','dormant','churned'].indexOf(key) > -1;
+    const existInOps = ['potential','first','newreg','active','repeat','loyal','vip','dormant','lost'].indexOf(key) > -1;
     if(isNewStage || !existInOps){
       if(db.created.indexOf(key) === -1) db.created.push(key);
     }
     if(db.deleted.indexOf(key) > -1) db.deleted.splice(db.deleted.indexOf(key), 1);
     /* 全量阶段顺序（主页 key）：主页据此还原阶段链位置 */
-    db.order = STAGES.map(x => RULES_TO_OPS_KEY[x.key] || x.key);
+    db.order = STAGES.map(x => x.key);
     if(document.body) document.body.dataset.stageSync = '1';
     localStorage.setItem(STAGE_SYNC_KEY, JSON.stringify(db));
     return key;
@@ -1425,11 +1430,28 @@ function openSaveConfirm(s, isNewStage){
     ['判定周期', periodText(s)],
     ['阶段链位置', posText]
   ].map(x => `<div class="cf-row"><span class="k">${x[0]}</span><span class="v">${x[1]}</span></div>`).join('')
-    + `<div class="cf-note">保存后状态为「<b>未启用</b>」，${anchor ? '将按所选位置写入会员旅程阶段链' : (isNewStage ? '将' + posText.replace(/<[^>]+>/g, '') : '保持在当前位置')}；可在「会员旅程」主页点击「启动」；`
-    + `保存后<b>立即按新规则重新计算</b>；重算期间各阶段人数与转化率可能有短时误差，稍后刷新查看。`
+    + saveRiskHtml(s)
+    + (isNewStage
+        ? `<div class="cf-note">保存后状态为「<b>未启用</b>」，${anchor ? '将按所选位置写入会员旅程阶段链' : '将' + posText.replace(/<[^>]+>/g, '')}；可在「会员旅程」主页点击「启动」，启动后进入离线重算。`
+        : `<div class="cf-note">保存后<b>保持当前状态</b>（当前：${s.state === 'on' ? '使用中' : '未启用'}）；若已启用，将在<b>次日 00:00~05:00 离线重算</b>归属，<b>规则重算引起的阶段变化不触发营销画布</b>。`)
     + (isNewStage ? '本次为<b>首次保存</b>，阶段类型在新建时已确定，保存后不可再修改。' : '阶段类型在新建时已确定，本次仅可更新名称 / 颜色 / 条件 / 判定周期。')
     + '</div>';
   document.getElementById('cfMask').classList.add('show');
+}
+/* 2.0：OR 关系 / 与相邻阶段无共同字段 → 无法自动校验严格递进，给出风险提示 */
+function saveRiskHtml(s){
+  if(s.kind !== 'normal') return '';
+  const chain = STAGES.filter(x => x.kind === 'normal');
+  const i = chain.findIndex(x => x.key === s.key);
+  const nb = [chain[i - 1], chain[i + 1]].filter(Boolean);
+  const fields = st => (st.enter || []).map(c => (c.cat || '') + '·' + (c.sig || ''));
+  const mine = fields(s);
+  const noCommon = nb.length && nb.every(x => !fields(x).some(f => mine.indexOf(f) > -1));
+  const isOr = (s.logic || 'AND') === 'OR' || nb.some(x => (x.logic || 'AND') === 'OR');
+  if(!isOr && !noCommon) return '';
+  return '<div class="cf-note" id="cfRisk" style="color:#B45309;background:#FFF7EF;border-color:#FFD9AE;">⚠ '
+    + (isOr ? '该阶段或相邻阶段使用「或」关系，' : '该阶段与相邻阶段没有共同字段，')
+    + '<b>无法自动校验与相邻阶段的严格递进关系，可能导致会员在阶段间来回跳动</b>，请确认门槛设置。</div>';
 }
 function closeSaveConfirm(){ document.getElementById('cfMask').classList.remove('show'); cfCtx = null; }
 function doSave(){
@@ -1437,11 +1459,13 @@ function doSave(){
   if(!ctx) return;
   const s = ctx.s, isNewStage = ctx.isNewStage;
   draftKey = null;
-  s.state = 'off';
+  if(isNewStage) s.state = 'off';      /* 2.0 修复：仅新建为「未启用」，编辑保持原状态（使用中仍为使用中） */
   const syncedKey = persistStage(s, isNewStage);      // 同步到主页的阶段库
   backToList(isNewStage
-    ? '已新增「' + s.name + '」，状态为「未启用」；启动后立即重算'
-    : '「' + s.name + '」规则已保存，正在按新规则重新计算');
+    ? '已新增「' + s.name + '」，状态为「未启用」；启动后进入离线重算'
+    : (s.state === 'on'
+        ? '「' + s.name + '」规则已保存，保持使用中；次日 00:00~05:00 离线重算（不触发画布）'
+        : '「' + s.name + '」规则已保存，保持未启用'));
 }
 
 /* ===== 返回「会员旅程管理」页：保存 / 取消都会离开本页，提示文案随 URL 回带 ===== */
@@ -1517,14 +1541,15 @@ document.getElementById('btnSave').addEventListener('click', () => {
     if(!/^[1-9][0-9]*$/.test(pv)){ toast('请填写大于 0 的统计天数'); if(pdv) pdv.focus(); return; }
     s.period = pv;
   }
-  /* r74：条件中带「天数」的阈值不得大于统计周期（永久周期不限） */
-  const periodDays = (s.periodType || 'days') === 'days' ? parseInt(s.period, 10)
-    : (s.periodType === 'month' ? 31 : (s.periodType === 'year' ? 366 : 0));
+  /* r74 → 2.0：按天计量的字段阈值不得大于统计周期天数（永久周期不限）；
+     覆盖：无消费行为天数、无登录天数、小程序登录次数（按天去重）、分享内容次数（按天去重） */
+  const DAY_BOUND_FIELDS = ['无消费行为天数','无登录天数','小程序登录次数','分享内容次数'];
+  const periodDays = (s.periodType || 'days') === 'days' ? parseInt(s.period, 10) : 0;
   if(periodDays > 0){
-    const badDay = (s.enter || []).filter(c => String(c.sig || '').indexOf('天数') > -1
+    const badDay = (s.enter || []).filter(c => DAY_BOUND_FIELDS.indexOf(c.sig) > -1
       && /^[0-9]+$/.test(String(c.val)) && parseInt(c.val, 10) > periodDays)[0];
     if(badDay){
-      toast('✗ 保存失败：「' + badDay.sig + '」的阈值（' + badDay.val + ' 天）不能大于统计周期（'
+      toast('✗ 保存失败：「' + badDay.sig + '」的阈值（' + badDay.val + '）不能大于统计周期（'
         + periodDays + ' 天），请调整条件取值或统计周期');
       return;
     }
@@ -1772,241 +1797,95 @@ renderPicker();
 
 <!-- ===== 本轮变动汇总悬浮窗（r39） ===== -->
 
+<!-- C2_MARKS_BEGIN 2.0 改动点虚线标示（原型展示用，勿手改） -->
+<script>
+window.CHG_MARKS = [
+  { "sel": ".period-block", "label": "改动 · 统计周期", "tip": "改前：指定天数 / 自然月 / 自然年 / 永久\n改后：仅「滚动最近 N 天 / 永久」；存量 month→30 天、year→365 天自动迁移；按天字段阈值不得大于周期" },
+  { "sel": "#cfMask .cf-box", "label": "改动 · 保存确认", "tip": "改前：保存后一律置为「未启用」（编辑也会把使用中阶段停掉）\n改后：新建→未启用；编辑保持原状态，次日离线重算且不触发画布；OR / 无共同字段给出递进风险提示" },
+  { "sel": ".page-head", "label": "改动 · 字段池与上限", "tip": "改前：交易含「首单消费」；活跃 / 复购含互动条件；上限含系统阶段\n改后：去掉「首单消费」；活跃 / 复购只保留交易条件；同字段不可重复；自定义阶段上限 10（系统阶段不计入）；企微成员按 COUNT DISTINCT staff_id" }
+];
+</script>
+<script src="chg-marks.js"></script>
+<!-- C2_MARKS_END -->
 <!-- PD_BEGIN 产品说明 / 页面改动（build 脚本生成，勿手改） -->
 <style>
 .pd-fab{position:fixed;right:22px;bottom:22px;z-index:12900;height:38px;padding:0 14px 0 12px;
   display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E6E8EC;border-radius:19px;
-  box-shadow:0 6px 18px rgba(17,24,39,.14);cursor:pointer;transition:all .18s;user-select:none;
+  box-shadow:0 6px 18px rgba(17,24,39,.14);cursor:pointer;font-size:12.5px;color:#374151;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif}
+.pd-fab:hover{border-color:#FD9026;color:#D97706}
+.pd-mask{position:fixed;inset:0;background:rgba(17,24,39,.35);z-index:13000;display:none}
+.pd-mask.on{display:block}
+.pd-panel{position:fixed;top:0;right:0;bottom:0;width:540px;max-width:94vw;background:#fff;z-index:13001;
+  display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s;
   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
-  font-size:12.5px;line-height:1;color:#4B5563}
-.pd-fab:hover{border-color:#FD9026;color:#B45309;box-shadow:0 6px 20px rgba(253,144,38,.22)}
-.pd-fab i{width:7px;height:7px;border-radius:50%;background:#FD9026;display:block;box-shadow:0 0 0 3px rgba(253,144,38,.14)}
-.pd-fab .ct{font-size:10.5px;color:#B45309;background:#FFF4E5;border:1px solid #F8C988;border-radius:9px;
-  padding:1px 5px;line-height:1;margin-left:1px}
-.pd-fab.on{border-color:#FD9026;background:#FFF9F3}
-.pd-fab{cursor:grab;touch-action:none;transition:border-color .18s,color .18s,box-shadow .18s,background .18s}
-.pd-fab.dragging{cursor:grabbing;transition:none;box-shadow:0 8px 22px rgba(17,24,39,.22)}
-.pd-mask{position:fixed;inset:0;background:rgba(17,24,39,.26);z-index:12990;opacity:0;pointer-events:none;
-  transition:opacity .22s}
-.pd-mask.on{opacity:1;pointer-events:auto}
-.pd-dw{position:fixed;top:0;right:0;bottom:0;width:452px;max-width:94vw;background:#fff;z-index:13000;
-  border-radius:12px 0 0 12px;box-shadow:-10px 0 36px rgba(17,24,39,.16);transform:translateX(102%);
-  transition:transform .26s cubic-bezier(.32,.72,.28,1);display:flex;flex-direction:column;
-  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
-  font-size:13px;line-height:1.65;color:#1F2937;text-align:left}
-.pd-dw.on{transform:none}
-.pd-hd{padding:17px 20px 13px;border-bottom:1px solid #F0F1F3;display:flex;align-items:flex-start;gap:10px}
-.pd-h1{font-size:15px;font-weight:600;letter-spacing:.2px}
-.pd-sub{margin-top:4px;font-size:11.5px;color:#9CA3AF}
-.pd-x{margin-left:auto;flex:none;width:28px;height:28px;border:0;background:#F5F6F8;border-radius:7px;
-  color:#6B7280;cursor:pointer;font-size:13px;line-height:1;font-family:inherit}
-.pd-x:hover{background:#EDEFF2;color:#1F2937}
-.pd-tabs{display:flex;gap:24px;padding:0 20px;border-bottom:1px solid #F0F1F3;flex:none}
-.pd-tab{position:relative;border:0;background:0;padding:11px 0;font-size:13px;color:#6B7280;cursor:pointer;
-  display:flex;align-items:center;gap:6px;font-family:inherit}
-.pd-tab.on{color:#B45309;font-weight:600}
-.pd-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#FD9026;border-radius:2px}
-.pd-tab .c{font-size:11px;color:#9CA3AF;background:#F5F6F8;border-radius:8px;padding:0 5px;line-height:15px}
-.pd-tab.on .c{color:#B45309;background:#FFF4E5}
-.pd-bd{flex:1;overflow-y:auto;padding:14px 20px 24px;overscroll-behavior:contain}
-.pd-bd::-webkit-scrollbar{width:6px}
-.pd-bd::-webkit-scrollbar-thumb{background:#E3E5E8;border-radius:3px}
-.pd-tip{font-size:11.5px;color:#9CA3AF;line-height:1.7;margin-bottom:10px}
-.pd-r{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed #F2F3F5;align-items:flex-start}
-.pd-r:last-child{border-bottom:0;padding-bottom:2px}
-.pd-no{flex:none;width:28px;text-align:right;font-family:ui-monospace,Menlo,monospace;
-  font-size:11.5px;line-height:1.85;color:#C3C7CE}
-.pd-rt{font-size:12.5px;color:#374151;line-height:1.75}
-.pdk{display:inline-block;font-size:10.5px;line-height:16px;padding:0 6px;border-radius:3px;
-  margin-right:6px;vertical-align:1px;white-space:nowrap;font-weight:400}
-.pdk-add{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
-.pdk-opt{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
-.pdk-later{background:#F3F4F6;color:#6B7280;border:1px solid #E5E7EB}
-.pdk-ui{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
-.pdk-rule{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
-.pdk-fix{background:#FEF2F2;color:#B91C1C;border:1px solid #FBD5D5}
-.pdk-doc{background:#F0FDF4;color:#15803D;border:1px solid #BBF7D0}
-.pdk-data{background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE}
-.pd-v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 9px}
-.pd-v:first-child{margin-top:2px}
-.pd-v .v{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:600;color:#B45309;
-  background:#FFF4E5;padding:4px 7px;border-radius:5px;line-height:1}
-.pd-v .d{font-size:11px;color:#9CA3AF;font-family:ui-monospace,Menlo,monospace}
-.pd-v .t{font-size:12px;color:#4B5563;font-weight:600;width:100%;line-height:1.6}
-.pd-c{background:#FAFBFC;border:1px solid #F0F1F3;border-radius:8px;padding:11px 12px;margin-bottom:9px}
-.pd-co{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;margin-bottom:7px;
-  display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
-.pd-l{display:flex;gap:7px;font-size:12px;line-height:1.72;color:#4B5563;margin-top:3px}
-.pd-l b{flex:none;width:36px;color:#9CA3AF;font-weight:400}
-.pd-l.af{color:#166534}
-.pd-l.af b{color:#15803D}
-.pd-l.wh{color:#6B7280}
-.pd-ft{display:flex;gap:9px;padding:12px 20px;border-top:1px solid #F0F1F3;background:#FCFCFD;flex:none}
-.pd-ft a{flex:1;text-align:center;font-size:12px;color:#B45309;background:#fff;border:1px solid #F1E4D6;
-  border-radius:6px;padding:7px 0;text-decoration:none}
-.pd-ft a:hover{border-color:#FD9026;background:#FFF9F3}
-.pd-empty{font-size:12.5px;color:#9CA3AF;padding:34px 0;text-align:center}
-.pd-g{border:1px solid #F0F1F3;border-radius:8px;padding:10px 12px;margin-bottom:9px;background:#fff}
-.pd-gt{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
-.pd-gs{font-size:11.5px;color:#9CA3AF;line-height:1.6;margin-top:3px}
-.pd-gl{margin:7px 0 0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
-.pd-gl li{margin-bottom:3px}
-.pd-gtest{margin-top:8px;padding:6px 8px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;font-size:11.5px;color:#166534;line-height:1.65}
-.pd-gtest b{color:#15803D;margin-right:4px}
-.pd-spec{margin-top:9px;border-top:1px dashed #F1E4D6;padding-top:9px}
-.pd-spech{font-size:11.5px;font-weight:600;color:#B45309;line-height:1.5;margin-bottom:7px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
-.pd-spech span{font-weight:400;font-size:10.5px;color:#9CA3AF}
-.pd-sp{margin-bottom:9px}
-.pd-sp:last-child{margin-bottom:0}
-.pd-sph{font-size:12px;font-weight:600;color:#374151;line-height:1.55;margin-bottom:3px;padding-left:7px;border-left:2px solid #FD9026}
-.pd-spl{margin:0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
-.pd-spl li{margin-bottom:3px}
-@media (max-width:760px){.pd-fab{right:14px;bottom:14px}}
+  box-shadow:-8px 0 28px rgba(17,24,39,.14)}
+.pd-panel.on{transform:translateX(0)}
+.pd-hd{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid #ECEEF2}
+.pd-hd .t{font-size:15px;font-weight:700;color:#111827}
+.pd-hd .sp{flex:1}
+.pd-hd .x{cursor:pointer;font-size:18px;color:#9CA3AF;padding:2px 6px}
+.pd-tabs{display:flex;gap:4px;padding:10px 18px 0;border-bottom:1px solid #ECEEF2}
+.pd-tabs button{border:none;background:none;padding:8px 12px;font-size:13px;color:#6B7280;cursor:pointer;border-bottom:2px solid transparent}
+.pd-tabs button.on{color:#D97706;font-weight:600;border-bottom-color:#FD9026}
+.pd-bd{flex:1;overflow:auto;padding:14px 18px;font-size:13px;color:#374151;line-height:1.65}
+.pd-it{padding:10px 12px;border:1px solid #ECEEF2;border-radius:8px;margin-bottom:8px;background:#FAFAFB}
+.pd-it b{color:#D97706}
+.pd-ft{padding:10px 18px;border-top:1px solid #ECEEF2;display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+.pd-ft a{color:#D97706;text-decoration:none} .pd-ft a:hover{text-decoration:underline}
 </style>
-<div class="pd-fab" id="pdFab" role="button" tabindex="0" aria-label="打开产品说明"><i></i><span>产品说明</span><span class="ct" id="pdFabCt">0</span></div>
-<div class="pd-mask" id="pdMask"></div>
-<aside class="pd-dw" id="pdDw" role="dialog" aria-modal="false" aria-label="产品说明与页面改动">
-  <div class="pd-hd">
-    <div><div class="pd-h1">产品说明</div><div class="pd-sub" id="pdSub"></div></div>
-    <button class="pd-x" id="pdX" aria-label="关闭">&#10005;</button>
-  </div>
+<button class="pd-fab" id="pdFab" type="button" onclick="pdOpen()">📘 产品说明</button>
+<div class="pd-mask" id="pdMask" onclick="pdClose()"></div>
+<div class="pd-panel" id="pdPanel">
+  <div class="pd-hd"><span class="t" id="pdTitle">产品说明</span><span class="sp"></span><span class="x" onclick="pdClose()">×</span></div>
   <div class="pd-tabs">
-    <button class="pd-tab on" data-t="rule">本页规则<span class="c" id="pdC1">0</span></button>
-    <button class="pd-tab" data-t="pchg">本页改动<span class="c" id="pdC3">0</span></button>
-    <button class="pd-tab" data-t="chg">页面改动<span class="c" id="pdC2">0</span></button>
+    <button type="button" class="on" data-t="r" onclick="pdTab('r')">本页规则</button>
+    <button type="button" data-t="m" onclick="pdTab('m')">本页改动</button>
+    <button type="button" data-t="c" onclick="pdTab('c')">改动台账</button>
   </div>
-  <div class="pd-bd" id="pdBd"></div>
+  <div class="pd-bd" id="pdBody"></div>
   <div class="pd-ft">
-    <a href="docs/rules.html" target="_blank" rel="noopener">完整规则清单 208 条</a>
-    <a href="docs/changes.html" target="_blank" rel="noopener">完整变更台账</a>
+    <a href="docs/spec.html" target="_blank">完整研发规格书（00~05）↗</a>
+    <a href="docs/rules.html" target="_blank">规则台账（109 条）↗</a>
+    <a href="docs/changes.html" target="_blank">改动台账 ↗</a>
   </div>
-</aside>
+</div>
 <script>
-var PD = {"n":"阶段规则配置","r":[["7","add","普通阶段与待召回阶段预置一套默认进入规则（建议值，允许品牌方删除）"],["25","add","进入条件字段池共 5 类：互动 / 交易 / 风险 / 事件 / 关系，字段与取值口径见交互说明字段清单"],["26","add","待召回阶段提醒阈值：取值方向必须与比较符相反（≥ 时阈值更小、≤ 时阈值更大），取值与阈值仅允许正整数"],["27","add","阶段进入条件上限 10 条：添加按钮与保存双重拦截，条件组标题实时显示「已配置 N / 10」"],["38","add","阶段进入条件比较符只有 ≥ / ≤ / = 三个"],["39","add","复购会员默认条件使用「浏览商品详情页次数」；登录天数类口径由「风险 · 无登录天数」表达"],["40","add","阶段判定为进阶式：从高到低匹配、命中即停、允许跨级晋升、降级不设观察期；保存时校验相邻普通阶段门槛递增与周期不缩短"],["45","add","阶段判定只按「从高到低匹配、命中即停」；待召回阶段不加历史阶段前置"],["46","add","系统阶段不设自动退出：新注册 / 首消只在命中更高阶段条件时向上流转"],["51","add","会员旅程只有进入条件、没有退出条件：数据层无 leave 字段，配置规则表表头为「判定周期」"],["55","add","事件口径统一为「订单完结」：阶段判定与画布触发都以订单完结（交易完成）为准，与结算口径一致"],["61","add","「添加企微成员（个）」口径：统计周期内成功添加为企微好友的会员去重人数"],["62","add","社交类字段为「添加企微成员（个）」与「分享内容次数」"],["63","add","交易类退单口径为「退单次数」与「退单金额」，时间窗由阶段判定周期表达"],["64","add","字段口径：「小程序登录次数」按天去重，同一天多次登录只计 1 次，指标值取有登录天数（字段旁「?」悬停可见）"],["65","add","字段口径：「活动参与次数」只统计商城营销中的商城玩法活动（17 类），短信 / 企微 / 线下门店活动不计入"],["66","add","字段口径：「分享内容次数」只统计小程序内分享（好友 / 群 / 朋友圈），一天多次算一次，取有分享天数"],["76","add","四个普通阶段按 RFM 三维度（订单数 F + 累计消费金额 M + 客单价）逐级递增：活跃 / 复购 / 忠诚 / 高价值对应一般价值 / 重要保持 / 重要发展 / 重要价值客户"],["77","add","待召回阶段阈值：休眠「无消费行为天数 ≥ 90 或 无登录天数 ≥ 45」（提醒 20），流失「无消费行为天数 ≥ 180 且 无登录天数 ≥ 90」（提醒 30）"],["78","add","四档门槛取值：客单价 ¥500 / ¥800 / ¥1,200 / ¥2,000，累计消费金额 ¥1,000 / ¥5,000 / ¥10,000 / ¥20,000，订单数 1 / 3 / 5 / 6（分别对齐潜力客户下限 / 转忠实升级线 / 忠实客户中上部 / VIP 硬性标准）"],["79","add","默认规则三个条件：订单数 / 累计消费金额 / 客单价，与 RFM 三个维度一一对应；「分销行为」不进入默认条件，并已移出条件字段池"],["85","add","阶段规则配置页顶部无说明性区块，进入任一阶段规则即直接展示进入条件；RFM 分层口径与四档取值依据在交付文档（交互说明 ⑬ / 后端补遗 63）与四个阶段的条件本身"],["86","add","「进入条件配置」卡片头只有标题；判定口径（从高到低、命中即停、允许跨级、降级不设观察期）与 RFM 分工写在交付文档，保存时的进阶性校验仍拦截门槛倒挂"],["91","add","潜客 / 新注册会员 / 首消会员 3 个系统阶段无判定周期：条件卡有「无判定周期」标签，配置规则表判定周期列显示「—」"],["92","add","潜客口径：销售线索中未进行注册的用户，系统按【销售线索】的线索行为定义规则写入；注册成功后自动流转至「新注册会员」"],["93","add","「销售线索」设置页（sales-leads-config，1:1 复刻晓柚 ROS 后台）：开关、优先原则、系统自动分配 30 分、跟进方式判断、客活归属、线索行为定义规则（6 项）"],["97","add","保存校验：条件中带「天数」的阈值不得大于统计周期（自然月按 31 天、自然年按 366 天折算，「永久」不限）"],["141","opt","会员旅程进入条件的字段池收敛：「事件」分类移除「分销行为」，只剩完成注册 / 领取优惠券"],["200","opt","产品说明抽屉新增「本页改动」页签（位于「本页规则」与「页面改动」之间）：只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）——按变动区域分组列出区域名称、位置（页面区块 / 选择器）、改后逻辑要点与测试要点；未纳入 2.0 变动范围的页面显示空态提示；数据源 docs/_page_changes.json，随 _build_page_docs.py 重建注入各页 PD 数据（m 字段），页签计数为变动范围组数；变动组可附「完整逻辑说明」小节（spec，见第 206 条），供开发按完整逻辑重建"]],"m":[],"c":[{"v":"2.0.27","dt":"2026-12-18","t":"进行中画布可改除开始时间外全部内容并支持返回上一级配置；商品波段确认式编辑与删除二次确认；产品说明新增「本页改动」页签","it":[["ui","界面","产品说明抽屉 · 新增「本页改动」页签（本页变动范围 + 改后详细逻辑）","右下角【产品说明】抽屉只有「本页规则」与「页面改动」两个页签：本页规则是规则条文，页面改动是逐轮台账（改前 / 改后 / 为什么），开发与测试需跨多个轮次自行拼出本页最终逻辑；","页签顺序改为「本页规则 / 本页改动 / 页面改动」：新增「本页改动」页签按变动区域分组只展示本页 2.0 产生的变动范围（区域名称 + 位置）与变动后的详细逻辑要点 + 测试要点（供开发对照实现、测试编写用例）；未纳入 2.0 变动的页面显示空态；数据源 docs/_page_changes.json（12 页 34 组），随 _build_page_docs.py 注入 PD.m 字段；","开发与测试需要一页看清「本页改到哪些区域、改完后的完整逻辑是什么、怎么验」，逐轮台账不利于直接对照实现与写用例"]]},{"v":"2.0.0","dt":"2026-12-03","t":"2.0 基线建立","it":[["ui","界面","原型站 18 页（会员旅程 4 页 + 营销画布 11 页 + 会员标签 / 订单 / 销售线索 3 页）","页面右下角挂「规则速查」悬浮按钮与 171 条规则面板；底部有「原型工具」浮窗（可隐藏二期内容）；部分分析区块列为二期","三类元素全部移除，页面只剩界面本身；二期功能区块保留，不再加开发阶段标注（2.0.3 起以每页右下角【产品说明】只读抽屉替代，见 2.0.3）","2.0 的原型是「系统现状 + 待迭代界面」的干净基线，说明性内容外移到文档，避免把 1.0 的改造痕迹带进新一轮设计"]]}]};
 (function(){
-  var d = PD, dw = document.getElementById('pdDw'), mk = document.getElementById('pdMask'),
-      bd = document.getElementById('pdBd'), fab = document.getElementById('pdFab');
-  var KM = {add:'新增', opt:'优化', later:'待定'};
-  var TM = {ui:'界面', rule:'规则', fix:'修复', doc:'文档', data:'数据'};
-  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  var nChg = d.c.reduce(function(a, x){ return a + x.it.length; }, 0);
-  document.getElementById('pdSub').textContent = d.n + ' · 2.0 基线 2026-12-03';
-  document.getElementById('pdC1').textContent = d.r.length;
-  document.getElementById('pdC2').textContent = nChg;
-  document.getElementById('pdC3').textContent = d.m.length;
-  document.getElementById('pdFabCt').textContent = d.r.length ? d.r.length : nChg;
-
-  function renderRules(){
-    if(!d.r.length){ return '<div class="pd-empty">本页未单独挂规则条目。<br>可切到「本页改动」看本页 2.0 的变动范围与改后逻辑，<br>或到完整规则清单按关键词检索。</div>'; }
-    var h = '<div class="pd-tip">编号与《现行规则清单》一致，只列与本页相关的条目。</div>';
-    d.r.forEach(function(x){
-      h += '<div class="pd-r"><span class="pd-no">' + x[0] + '</span><div class="pd-rt">'
-         + '<span class="pdk pdk-' + x[1] + '">' + (KM[x[1]] || x[1]) + '</span>' + esc(x[2]) + '</div></div>';
-    });
-    return h;
-  }
-  function renderPchg(){
-    if(!d.m || !d.m.length){ return '<div class="pd-empty">本页 2.0 暂无变动逻辑（未纳入 2.0 变动范围）。<br>可切到「页面改动」查看其它轮次记录。</div>'; }
-    var h = '<div class="pd-tip">只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）。</div>';
-    d.m.forEach(function(g, gi){
-      h += '<div class="pd-g"><div class="pd-gt"><span class="pdk pdk-opt">范围 ' + (gi + 1) + '</span>' + esc(g[0]) + '</div>';
-      if(g[1]) h += '<div class="pd-gs">位置：' + esc(g[1]) + '</div>';
-      h += '<ul class="pd-gl">' + (g[2] || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-      if(g[4] && g[4].length){
-        h += '<div class="pd-spec"><div class="pd-spech">完整逻辑说明<span>供开发按此重新开发（数据口径 / 公式与阈值 / 展示与交互 / 边界处理）</span></div>';
-        g[4].forEach(function(sec){
-          h += '<div class="pd-sp"><div class="pd-sph">' + esc(sec.h) + '</div><ul class="pd-spl">'
-             + (sec.items || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
-        });
-        h += '</div>';
-      }
-      if(g[3]) h += '<div class="pd-gtest"><b>测试要点</b>' + esc(g[3]) + '</div>';
-      h += '</div>';
-    });
-    return h;
-  }
-  function renderChg(){
-    if(!d.c.length){ return '<div class="pd-empty">本页在 2.0 暂无改动记录。</div>'; }
-    var h = '<div class="pd-tip">只列改动落点在本页的条目，按轮次倒序。</div>';
-    d.c.forEach(function(r){
-      h += '<div class="pd-v"><span class="v">v' + r.v + '</span><span class="d">' + r.dt + '</span>'
-         + '<span class="t">' + esc(r.t) + '</span></div>';
-      r.it.forEach(function(it){
-        h += '<div class="pd-c"><div class="pd-co"><span class="pdk pdk-' + it[0] + '">' + (TM[it[0]] || it[1]) + '</span>'
-           + esc(it[2]) + '</div>'
-           + '<div class="pd-l"><b>改前</b><span>' + esc(it[3]) + '</span></div>'
-           + '<div class="pd-l af"><b>改后</b><span>' + esc(it[4]) + '</span></div>'
-           + '<div class="pd-l wh"><b>为什么</b><span>' + esc(it[5]) + '</span></div></div>';
-      });
-    });
-    return h;
-  }
-  var cur = 'rule';
-  function paint(){
-    bd.innerHTML = cur === 'rule' ? renderRules() : (cur === 'pchg' ? renderPchg() : renderChg());
-    bd.scrollTop = 0;
-    Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
-      b.classList.toggle('on', b.dataset.t === cur);
-    });
-  }
-  function open(t){
-    if(t) cur = t;
-    paint(); dw.classList.add('on'); mk.classList.add('on'); fab.classList.add('on');
-  }
-  function close(){ dw.classList.remove('on'); mk.classList.remove('on'); fab.classList.remove('on'); }
-  /* 胶囊可拖动：按住拖到任意位置（自动吸边留 6px），位置记在 localStorage，各页沿用；轻点仍是打开说明 */
-  var fabMoved = false;
-  (function(){
-    var KEY = 'pdFabPos_v1', dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
-    function place(x, y){
-      var w = fab.offsetWidth, h = fab.offsetHeight;
-      x = Math.max(6, Math.min(x, window.innerWidth - w - 6));
-      y = Math.max(6, Math.min(y, window.innerHeight - h - 6));
-      fab.style.left = x + 'px'; fab.style.top = y + 'px';
-      fab.style.right = 'auto'; fab.style.bottom = 'auto';
+  var PD = {"n":"阶段规则配置","r":[["230","change","阶段 Key 全模块统一为 potential / newreg / first / active / repeat / loyal / vip / dormant / lost；移除主页 RULES_KEY 与编辑页 RULES_TO_OPS_KEY 映射。"],["236","change","交易字段池移除「首单消费」（由系统阶段「首消会员」承接）；活跃 / 复购默认条件移除互动类；4 个关系类字段加入 NO_REMIND；「添加企微成员（个）」口径明确为 COUNT DISTINCT staff_id。"],["237","change","统计周期仅保留「滚动最近 N 天」与「永久」；存量自然月 / 自然年自动迁移为滚动最近 30 天 / 365 天，并写入变更记录「系统升级」。"],["238","change","按天计量阈值 ≤ 统计周期天数校验覆盖：无消费行为天数、无登录天数、小程序登录次数（按天去重）、分享内容次数（按天去重）；forever 周期视作 Infinity。条件重复检测 key 收敛为 cat|sig（同字段不可重复配置）。"],["239","fix","修复编辑已有阶段保存时误将状态重置为「未启用」的 Bug：仅新建阶段保存为 off，编辑保持原状态；若已启用，保存后在次日 00:00~05:00 离线重算归属，且规则重算不触发营销画布。OR / 无共同字段保存确认弹窗给出强风险提示。"],["245","later","AI / 大模型分析与建议（主页 opsInsight、看板 7 个板块建议卡片、AI token 闸门与模型接口）已从二期（2.0）全部移除，规划至 3.0。"],["7","add","普通阶段与待召回阶段预置一套默认进入规则（建议值，允许品牌方删除）"],["25","add","进入条件字段池共 5 类：互动 / 交易 / 风险 / 事件 / 关系，字段与取值口径见交互说明字段清单"],["26","add","待召回阶段提醒阈值：取值方向必须与比较符相反（≥ 时阈值更小、≤ 时阈值更大），取值与阈值仅允许正整数"],["27","add","阶段进入条件上限 10 条：添加按钮与保存双重拦截，条件组标题实时显示「已配置 N / 10」"],["38","add","阶段进入条件比较符只有 ≥ / ≤ / = 三个"],["39","add","复购会员默认条件使用「浏览商品详情页次数」；登录天数类口径由「风险 · 无登录天数」表达"],["40","add","阶段判定为进阶式：从高到低匹配、命中即停、允许跨级晋升、降级不设观察期；保存时校验相邻普通阶段门槛递增与周期不缩短"],["45","add","阶段判定只按「从高到低匹配、命中即停」；待召回阶段不加历史阶段前置"],["46","add","系统阶段不设自动退出：新注册 / 首消只在命中更高阶段条件时向上流转"],["51","add","会员旅程只有进入条件、没有退出条件：数据层无 leave 字段，配置规则表表头为「判定周期」"],["55","add","事件口径统一为「订单完结」：阶段判定与画布触发都以订单完结（交易完成）为准，与结算口径一致"],["61","add","「添加企微成员（个）」口径：统计周期内成功添加为企微好友的会员去重人数"],["62","add","社交类字段为「添加企微成员（个）」与「分享内容次数」"],["63","add","交易类退单口径为「退单次数」与「退单金额」，时间窗由阶段判定周期表达"],["64","add","字段口径：「小程序登录次数」按天去重，同一天多次登录只计 1 次，指标值取有登录天数（字段旁「?」悬停可见）"],["65","add","字段口径：「活动参与次数」只统计商城营销中的商城玩法活动（17 类），短信 / 企微 / 线下门店活动不计入"],["66","add","字段口径：「分享内容次数」只统计小程序内分享（好友 / 群 / 朋友圈），一天多次算一次，取有分享天数"],["76","add","四个普通阶段按 RFM 三维度（订单数 F + 累计消费金额 M + 客单价）逐级递增：活跃 / 复购 / 忠诚 / 高价值对应一般价值 / 重要保持 / 重要发展 / 重要价值客户"],["77","add","待召回阶段阈值：休眠「无消费行为天数 ≥ 90 或 无登录天数 ≥ 45」（提醒 20），流失「无消费行为天数 ≥ 180 且 无登录天数 ≥ 90」（提醒 30）"],["78","add","四档门槛取值：客单价 ¥500 / ¥800 / ¥1,200 / ¥2,000，累计消费金额 ¥1,000 / ¥5,000 / ¥10,000 / ¥20,000，订单数 1 / 3 / 5 / 6（分别对齐潜力客户下限 / 转忠实升级线 / 忠实客户中上部 / VIP 硬性标准）"],["79","add","默认规则三个条件：订单数 / 累计消费金额 / 客单价，与 RFM 三个维度一一对应；「分销行为」不进入默认条件，并已移出条件字段池"],["85","add","阶段规则配置页顶部无说明性区块，进入任一阶段规则即直接展示进入条件；RFM 分层口径与四档取值依据在交付文档（交互说明 ⑬ / 后端补遗 63）与四个阶段的条件本身"],["86","add","「进入条件配置」卡片头只有标题；判定口径（从高到低、命中即停、允许跨级、降级不设观察期）与 RFM 分工写在交付文档，保存时的进阶性校验仍拦截门槛倒挂"],["91","add","潜客 / 新注册会员 / 首消会员 3 个系统阶段无判定周期：条件卡有「无判定周期」标签，配置规则表判定周期列显示「—」"],["92","add","潜客口径：销售线索中未进行注册的用户，系统按【销售线索】的线索行为定义规则写入；注册成功后自动流转至「新注册会员」"],["93","add","「销售线索」设置页（sales-leads-config，1:1 复刻晓柚 ROS 后台）：开关、优先原则、系统自动分配 30 分、跟进方式判断、客活归属、线索行为定义规则（6 项）"],["97","add","【已由 2.0 定案 #238 更新：取消自然月/自然年，仅保留滚动最近 N 天 / 永久，并扩展按天校验字段】 保存校验：条件中带「天数」的阈值不得大于统计周期（自然月按 31 天、自然年按 366 天折算，「永久」不限）"],["141","opt","会员旅程进入条件的字段池收敛：「事件」分类移除「分销行为」，只剩完成注册 / 领取优惠券"],["195","opt","页面改动点直接标示（全站 2.0）：2.0 涉及的全部 12 个原型页面的改动区域用橙色虚线框圈出，悬停显示「改前 → 改后」说明；页面面包屑条右侧（无面包屑页面左下角）附图例「橙色虚线框为本页 2.0 改动点 · 悬停查看改前 → 改后」；覆盖页面与区域见第 197 条；动态渲染内容自动补标，标示仅视觉展示，不改变原有交互与数据"],["200","opt","产品说明抽屉新增「本页改动」页签（位于「本页规则」与「页面改动」之间）：只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）——按变动区域分组列出区域名称、位置（页面区块 / 选择器）、改后逻辑要点与测试要点；未纳入 2.0 变动范围的页面显示空态提示；数据源 docs/_page_changes.json，随 _build_page_docs.py 重建注入各页 PD 数据（m 字段），页签计数为变动范围组数；变动组可附「完整逻辑说明」小节（spec，见第 206 条），供开发按完整逻辑重建"],["206","opt","产品说明「本页改动」的变动组支持「完整逻辑说明」小节（供开发按此重建）：docs/_page_changes.json 的组新增可选 spec 字段（[{h, items}]），_build_page_docs.py 将 spec 注入 PD.m 第 5 位，由「本页改动」页签在改后要点之后、测试要点之前渲染为带小标题的完整逻辑块（标题 + 分节小标题 + 要点列表）；当前覆盖两组：①单画布分析「商品分析」板块（品类 × 商品波段 刚需分析热力表 / 品类综合 / 属性结构 / 成交商品 Top 10 / 顶部 KPI：板块结构与位置、统计口径、商品波段定义与剔除、行列与单元格、刚需指数 5 指标归一区间与权重公式、六档判定与阈值、7 档色阶、低样本保护、交互与边界）；②数据分析「商品刚需分析」板块（底表与范围、商品波段列维度 ysw / ys / y 与排序、配置迁移、三级表头、行粒度、刚需指数、六档判定、8 种单元格指标与色阶、综合 / 判定 / 合计行、同比、关键数据卡、交互控件、配置默认值与存储、边界）——两组均写明数据来源与范围、字段与取值、公式与归一区间、阈值与分档、展示与交互、边界处理，开发仅凭产品说明即可重建该板块"]],"m":[["2.0 定案：周期收敛、字段池清理、保存状态 Bug 修复","字段池、统计周期、重复检测、进阶校验、保存确认",["移除交易类「首单消费」；4 个关系字段加入 NO_REMIND；企微口径改为 COUNT DISTINCT staff_id。","统计周期仅保留「滚动最近 N 天」与「永久」，旧 month/year 自动迁移为 30/365 天。","按天校验覆盖无消费/无登录天数与小程序登录/分享次数；重复检测 key 为 cat|sig。","编辑保存保持原状态（off 仅用于新建），已启用阶段次日 00:00~05:00 离线重算且不触发画布。"],"验证 month/year 迁移、同字段重复拦截、编辑使用中阶段保存后仍为使用中。"]],"c":[{"v":"v2.0-final","dt":"2026-12-28","t":"会员旅程 2.0 深度评审定案（AI 建议延至 3.0）","it":[["change","Key 统一","全模块阶段 Key","主页 new / churned，编辑页 newreg / lost，双向映射","全模块统一 potential / newreg / first / active / repeat / loyal / vip / dormant / lost","消除跨页与后端接口映射错误"],["later","延至 3.0","AI / 大模型分析建议","主页 opsInsight 与看板 7 块建议卡片","二期全部移除，规划至 3.0","聚焦确定性规则与看板闭环交付"],["change","阶段上限","自定义阶段 6 / 10","阶段总数 9 / 10（含 3 个系统阶段）","仅统计自定义阶段（普通 + 待召回），系统阶段不占名额","释放合理扩展空间"],["fix","状态修复","编辑保存状态与统计周期","编辑保存也置为 off；含自然月 / 自然年；重复校验含 op/val","编辑保持原状态（离线重算不触发画布）；仅滚动最近 N 天 / 永久；重复校验仅看 cat|sig；移除首单消费","修复误停用线上阶段 bug 与周期歧义"]]},{"v":"2.0.27","dt":"2026-12-18","t":"进行中画布可改除开始时间外全部内容并支持返回上一级配置；商品波段确认式编辑与删除二次确认；产品说明新增「本页改动」页签","it":[["ui","界面","产品说明抽屉 · 新增「本页改动」页签（本页变动范围 + 改后详细逻辑）","右下角【产品说明】抽屉只有「本页规则」与「页面改动」两个页签：本页规则是规则条文，页面改动是逐轮台账（改前 / 改后 / 为什么），开发与测试需跨多个轮次自行拼出本页最终逻辑；","页签顺序改为「本页规则 / 本页改动 / 页面改动」：新增「本页改动」页签按变动区域分组只展示本页 2.0 产生的变动范围（区域名称 + 位置）与变动后的详细逻辑要点 + 测试要点（供开发对照实现、测试编写用例）；未纳入 2.0 变动的页面显示空态；数据源 docs/_page_changes.json（12 页 34 组），随 _build_page_docs.py 注入 PD.m 字段；","开发与测试需要一页看清「本页改到哪些区域、改完后的完整逻辑是什么、怎么验」，逐轮台账不利于直接对照实现与写用例"]]},{"v":"2.0.0","dt":"2026-12-03","t":"2.0 基线建立","it":[["ui","界面","原型站 18 页（会员旅程 4 页 + 营销画布 11 页 + 会员标签 / 订单 / 销售线索 3 页）","页面右下角挂「规则速查」悬浮按钮与 171 条规则面板；底部有「原型工具」浮窗（可隐藏二期内容）；部分分析区块列为二期","三类元素全部移除，页面只剩界面本身；二期功能区块保留，不再加开发阶段标注（2.0.3 起以每页右下角【产品说明】只读抽屉替代，见 2.0.3）","2.0 的原型是「系统现状 + 待迭代界面」的干净基线，说明性内容外移到文档，避免把 1.0 的改造痕迹带进新一轮设计"]]}]};
+  var cur = 'r';
+  function esc(s){ return String(s||'').replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+  function render(){
+    document.getElementById('pdTitle').textContent = '产品说明 · ' + PD.n;
+    var el = document.getElementById('pdBody');
+    if(cur === 'r'){
+      el.innerHTML = PD.r.length ? PD.r.map(function(x){
+        return '<div class="pd-it"><b>#'+esc(x[0])+'</b> ['+esc(x[1])+'] '+esc(x[2])+'</div>';
+      }).join('') : '<p style="color:#9CA3AF">暂无本页专属规则</p>';
+    } else if(cur === 'm'){
+      el.innerHTML = PD.m.length ? PD.m.map(function(g){
+        return '<div class="pd-it"><div style="font-weight:700;margin-bottom:4px">'+esc(g[0])+'</div>'
+          + (g[1] ? '<div style="font-size:12px;color:#6B7280;margin-bottom:4px">范围：'+esc(g[1])+'</div>' : '')
+          + (g[2]||[]).map(function(l){ return '<div>• '+esc(l)+'</div>'; }).join('')
+          + (g[3] ? '<div style="font-size:12px;color:#059669;margin-top:4px">验证：'+esc(g[3])+'</div>' : '')
+          + '</div>';
+      }).join('') : '<p style="color:#9CA3AF">本页 2.0 无新增变动组</p>';
+    } else {
+      el.innerHTML = PD.c.length ? PD.c.map(function(r){
+        return '<div style="font-weight:700;margin:8px 0 4px">'+esc(r.v)+' · '+esc(r.t)+' <span style="font-weight:400;font-size:11.5px;color:#9CA3AF">'+esc(r.dt)+'</span></div>'
+          + r.it.map(function(i){
+            return '<div class="pd-it"><b>['+esc(i[1])+'] '+esc(i[2])+'</b><br>改前：'+esc(i[3])+'<br>改后：'+esc(i[4])+'</div>';
+          }).join('');
+      }).join('') : '<p style="color:#9CA3AF">暂无关联台账</p>';
     }
-    try{
-      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if(saved && typeof saved.x === 'number' && typeof saved.y === 'number'){
-        if(saved.vw === window.innerWidth && saved.vh === window.innerHeight) place(saved.x, saved.y);
-      }
-    }catch(e){}
-    window.addEventListener('resize', function(){
-      if(fab.style.left !== '') place(parseFloat(fab.style.left), parseFloat(fab.style.top));
-    });
-    fab.addEventListener('pointerdown', function(e){
-      if(e.pointerType === 'mouse' && e.button !== 0) return;
-      var r = fab.getBoundingClientRect();
-      dragging = true; fabMoved = false; sx = e.clientX; sy = e.clientY;
-      ox = e.clientX - r.left; oy = e.clientY - r.top;
-      try{ fab.setPointerCapture(e.pointerId); }catch(err){}
-    });
-    fab.addEventListener('pointermove', function(e){
-      if(!dragging) return;
-      if(!fabMoved && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 4) return;
-      if(!fabMoved) fab.classList.add('dragging');
-      fabMoved = true; e.preventDefault();
-      place(e.clientX - ox, e.clientY - oy);
-    });
-    function endDrag(){
-      if(!dragging) return;
-      dragging = false; fab.classList.remove('dragging');
-      if(fabMoved){
-        try{ localStorage.setItem(KEY, JSON.stringify({ x: parseFloat(fab.style.left), y: parseFloat(fab.style.top), vw: window.innerWidth, vh: window.innerHeight })); }catch(err){}
-      }
-    }
-    fab.addEventListener('pointerup', endDrag);
-    fab.addEventListener('pointercancel', endDrag);
-  })();
-  fab.addEventListener('click', function(){ if(fabMoved){ fabMoved = false; return; } dw.classList.contains('on') ? close() : open('rule'); });
-  fab.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open('rule'); } });
-  document.getElementById('pdX').addEventListener('click', close);
-  mk.addEventListener('click', close);
-  Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
-    b.addEventListener('click', function(){ cur = b.dataset.t; paint(); });
-  });
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
-  paint();
+  }
+  window.pdOpen = function(){ document.getElementById('pdMask').classList.add('on'); document.getElementById('pdPanel').classList.add('on'); render(); };
+  window.pdClose = function(){ document.getElementById('pdMask').classList.remove('on'); document.getElementById('pdPanel').classList.remove('on'); };
+  window.pdTab = function(t){
+    cur = t;
+    document.querySelectorAll('.pd-tabs button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-t') === t); });
+    render();
+  };
 })();
 </script>
 <!-- PD_END -->

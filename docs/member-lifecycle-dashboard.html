@@ -407,41 +407,6 @@
 .md-btn.pri{background:#FD9026;border-color:#FD9026;color:#fff;font-weight:400;}
 .md-btn.pri:hover{background:#D97706;border-color:#D97706;}
 
-  /* ===== AI 分析区（点击生成，消耗 token） ===== */
-  .ai-card { border: 1px dashed #FBD8AE; background: #FFFBF6; border-radius: 8px; }
-  .ai-card.on { border-style: solid; border-color: #F2E7DA; background: #fff; }
-  .ai-hd { display: flex; align-items: center; gap: 8px; padding: 12px 15px; flex-wrap: wrap; }
-  .ai-card.on .ai-hd { background: #FFFBF6; border-bottom: 1px solid #F4EAE0; border-radius: 7px 7px 0 0;
-    padding-bottom: 11px; }
-  .ai-hd .ai-ic { width: 24px; height: 24px; border-radius: 7px; background: #FFF1E3; color: #D97706;
-    flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
-  .ai-hd .ai-tt { font-size: 13.5px; font-weight: 600; color: #2A3140; }
-  .ai-hd .sp { flex: 1; }
-  .ai-badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px;
-    border-radius: 11px; background: #FFF1E3; color: #D97706; font-size: 11px; font-weight: 600; }
-  .ai-time { font-size: 11.5px; color: #A6AEBA; }
-  .ai-note { font-size: 11.5px; color: #C3C8D0; }
-  .ai-bd { padding: 3px 15px 14px; }
-  .ai-desc { margin: 0; padding: 0 15px 13px 47px; font-size: 12.5px; color: #8A93A0; line-height: 1.7; }
-  .ai-desc em { color: #D97706; font-style: normal; font-weight: 600; }
-  .ai-btn { height: 30px; padding: 0 14px; border-radius: 6px; border: 1px solid #FFD9AE; background: #fff;
-    color: #D97706; font-size: 12.5px; font-weight: 600; cursor: pointer; flex: none;
-    display: inline-flex; align-items: center; gap: 5px; transition: .15s; font-family: inherit; }
-  .ai-btn:hover { border-color: #FD9026; color: #B45309; background: #FFF7EF; }
-  .ai-again { font-size: 11.5px; color: #8A93A0; background: none; border: 1px solid #EDEFF3;
-    cursor: pointer; padding: 3px 9px; border-radius: 6px; font-family: inherit; flex: none; }
-  .ai-again:hover { color: #D97706; border-color: #FFD9AE; background: #FFF7EF; }
-  .ai-load { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 18px;
-    font-size: 13px; color: #B45309; }
-  .ai-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #FFD9AE;
-    border-top-color: #FD9026; animation: aiSpin .7s linear infinite; flex: none; }
-  @keyframes aiSpin { to { transform: rotate(360deg); } }
-  /* 生成结果与卡片共用一张壳：抹掉内容自带的橙色描边盒，避免"卡中卡" */
-  .ai-bd .advice { margin-top: 0; background: transparent; border: none; border-radius: 0; padding: 0; }
-  .ai-bd .adv-hd { margin-bottom: 6px; }
-  .ai-bd .insight-banner { margin: 0; background: transparent; border: none; padding: 0; }
-  .ai-bd .insight-banner .insight-icon { width: 26px; height: 26px; font-size: 14px; }
-
   /* ===================== 板块配置 + 放大展示（r69） ===================== */
   .btn-cfg {
     display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 6px;
@@ -609,93 +574,6 @@
   }
   .dp-btn:hover { border-color: #FBD8AE; color: #D97706; background: #FFF8F1; }
 </style>
-<script>
-/* ===== AI 分析：点击生成（消耗 token），状态本地记忆 ===== */
-(function(){
-  var KEY = 'xros_ai_generated_v1';
-  function load(){ try{ return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){ return {}; } }
-  function save(m){ try{ localStorage.setItem(KEY, JSON.stringify(m)); }catch(e){} }
-  function stamp(id){ var m = load(); m[id] = Date.now(); save(m); }
-  function tsOf(id){ return load()[id] || 0; }
-  function fmt(t){ var d = new Date(t), p = function(n){ return String(n).padStart(2, '0'); };
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
-  function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  var REG = {};
-  window.aiReg = function(id, label, tokens, build){ REG[id] = { label: label, tokens: tokens, build: build }; };
-  var REG = {}, WEEK_MS = 7 * 24 * 3600 * 1000;
-  window.aiReg = function(id, label, tokens, build, opts){
-    REG[id] = { label: label, tokens: tokens, build: build, noTitle: !!(opts && opts.noTitle) };
-  };
-  /* 卡片头：闸门与生成结果共用，标题/按钮位置一致，切换时不跳动 */
-  function headHTML(id, done, t){
-    var c = REG[id];
-    var h = '<div class="ai-hd"><span class="ai-ic">\u2726</span>';
-    if(!c.noTitle) h += '<span class="ai-tt">' + esc(c.label) + '</span>';
-    if(done){
-      h += '<span class="ai-badge">晓柚大模型计算结果</span><span class="ai-time">' + fmt(t) + '</span>'
-        + '<span class="ai-note">内容由晓柚大模型计算生成，仅供参考</span>';
-    } else if(c.noTitle){
-      h += '<span class="ai-tt">AI 分析</span>';
-    }
-    h += '<span class="sp"></span>';
-    h += done
-      ? '<button type="button" class="ai-again" data-ai="' + id + '" data-ai-again="1">重新生成</button>'
-      : '<button type="button" class="ai-btn" data-ai="' + id + '">AI 分析</button>';
-    return h + '</div>';
-  }
-  function gateHTML(id, expiredT){
-    var d = expiredT
-      ? '上次生成于 <em>' + fmt(expiredT) + '</em>，距今已超过 <em>7 天</em>，内容已自动失效；'
-        + '请重新分析以获取最新结论与优化建议。'
-      : '点击「AI 分析」，由 AI 结合本页数据生成该区块的结论与优化建议（<em>将消耗 token</em>）。';
-    return '<div class="ai-card">' + headHTML(id, false, 0) + '<p class="ai-desc">' + d + '</p></div>';
-  }
-  window.aiMount = function(id){
-    var c = REG[id]; if(!c) return;
-    var el = document.getElementById(id); if(!el) return;
-    if(el.getAttribute('data-ai-ready') === '1') return;
-    /* 2.0 迭代：AI 分析接入展示 —— 本机没有生成记录时，也按「已生成」直接渲染结论，
-       时间戳取当前时间前 3 小时，始终落在 7 天有效期内；用户仍可点「重新生成」重跑。 */
-    var t = tsOf(id) || (Date.now() - 3 * 3600 * 1000);
-    if(t && (Date.now() - t) <= WEEK_MS){
-      el.innerHTML = '<div class="ai-card on">' + headHTML(id, true, t)
-        + '<div class="ai-bd">' + c.build() + '</div></div>';
-    } else {
-      /* 未生成 / 已超 7 天：都回到闸门（超期时保留时间戳用于提示，直到重新生成） */
-      el.innerHTML = gateHTML(id, t || 0);
-    }
-  };
-  /* 惰性解析：本文件在 <head> 执行时，页面自身的 toast 函数还没定义 */
-  window.aiToast = function(msg){
-    var f = (typeof toast === 'function') ? toast
-          : (typeof mToast === 'function') ? mToast
-          : (typeof toastLike === 'function') ? toastLike
-          : (typeof showHint === 'function') ? showHint : null;
-    if(f) f(msg);
-  };
-  window.aiReset = function(id){ var m = load(); delete m[id]; save(m); };
-  document.addEventListener('click', function(e){
-    var b = e.target.closest ? e.target.closest('[data-ai]') : null;
-    if(!b) return;
-    e.preventDefault();
-    var id = b.getAttribute('data-ai'), c = REG[id];
-    if(!c) return;
-    var el = document.getElementById(id); if(!el) return;
-    if(b.getAttribute('data-ai-again') === '1') window.aiReset(id);
-    el.setAttribute('data-ai-ready', '1');
-    el.innerHTML = '<div class="ai-card on"><div class="ai-hd"><span class="ai-ic">\u2726</span>'
-      + (c.noTitle ? '' : '<span class="ai-tt">' + esc(c.label) + '</span>')
-      + '<span class="sp"></span><span class="ai-time">AI 正在分析…</span></div>'
-      + '<div class="ai-load"><span class="ai-spin"></span>正在结合本页数据生成结论与优化建议</div></div>';
-    setTimeout(function(){
-      el.removeAttribute('data-ai-ready');
-      stamp(id);
-      window.aiMount(id);
-      window.aiToast('\u2713 AI 分析完成');
-    }, 1100);
-  });
-})();
-</script>
 
 
 </head>
@@ -800,6 +678,7 @@
           </div>
         </div>
         <div class="dash-tools">
+          <span id="regionProspectNote" style="display:none;font-size:12px;color:#B45309;background:#FFF7EF;border:1px solid #FFD9AE;border-radius:6px;padding:4px 8px;">潜客按线索归属门店映射区域；未绑定门店的潜客仅在「全部大区」中统计</span>
           <div class="cbb" id="regionCbb">
             <div class="cbb-input" onclick="toggleRegion(event)">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B4BBC6" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
@@ -881,7 +760,6 @@
           <span><i class="lg" style="background:#F8C88C"></i>低 25-40%</span>
           <span><i class="lg" style="background:#F3B7B1"></i>弱 &lt;25%</span>
         </div>
-        <div id="heatAdvice"></div>
         <div class="heat-notes" id="heatNotes"></div>
       </div>
 
@@ -893,26 +771,17 @@
             <span class="hd-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 5h16.8l-6.4 7.4v6.4l-4 1.4v-7.8L3.6 5Z"/></svg></span>
             阶段转化漏斗
             <span class="sp"></span>
-            <span class="flt-range">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C4CAD2" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.6h17M8.2 3.4v3.2M15.8 3.4v3.2"/></svg>
-              <input id="fnFrom" class="dp-in" placeholder="开始日期" readonly data-cb="onFunnelDate" onclick="openDatePick(this)"><span class="to">~</span>
-              <input id="fnTo" class="dp-in" placeholder="结束日期" readonly data-cb="onFunnelDate" onclick="openDatePick(this)">
-            </span>
+            <span class="seg" id="fnSeg"></span>
           </div>
           <svg class="funnel-svg" id="funnelSvg" viewBox="0 0 680 484"></svg>
           <div class="dnote" id="fnNote"></div>
-          <div id="fnAdvice"></div>
         </div>
         <div class="dcard">
           <div class="dcard-hd">
             <span class="hd-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.8 4.6v4.2h-4.2"/></svg></span>
             召回漏斗
             <span class="sp"></span>
-            <span class="flt-range">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C4CAD2" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.6h17M8.2 3.4v3.2M15.8 3.4v3.2"/></svg>
-              <input id="rcFrom" class="dp-in" placeholder="开始日期" readonly data-cb="onRecallDate" onclick="openDatePick(this)"><span class="to">~</span>
-              <input id="rcTo" class="dp-in" placeholder="结束日期" readonly data-cb="onRecallDate" onclick="openDatePick(this)">
-            </span>
+            <span class="seg" id="rcSeg"></span>
             <select id="miniScope" title="召回范围" onchange="renderMini()">
               <option value="all">全部</option>
               <option value="dormant">休眠会员</option>
@@ -925,7 +794,6 @@
           </div>
           <div class="mini-funnel" id="miniFunnel"></div>
           <div class="dnote" id="miniNote"></div>
-          <div id="miniAdvice"></div>
         </div>
       </div>
 
@@ -939,7 +807,6 @@
           </div>
           <table class="mtbl" id="stayTbl"></table>
           <div class="dnote2" id="stayNote"></div>
-          <div id="stayAdvice"></div>
         </div>
 <div class="dcard">
         <div class="dcard-hd">
@@ -951,7 +818,6 @@
         </div>
         <table class="mtbl flow-tbl" id="flowTbl"></table>
         <div class="dnote2" id="flowNote"></div>
-        <div id="flowAdvice"></div>
       </div>
       </div>
 
@@ -962,17 +828,12 @@
           <span class="hd-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 6.6h17.2v10.8H3.4z"/><circle cx="12" cy="12" r="2.6"/><path d="M6.6 9.4v5.2M17.4 9.4v5.2"/></svg></span>
           会员消费贡献分析
           <span class="sp"></span>
-          <span class="flt-range">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C4CAD2" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M3.5 9.6h17M8.2 3.4v3.2M15.8 3.4v3.2"/></svg>
-            <input id="cfFrom" class="dp-in" placeholder="开始日期" readonly data-cb="onContribDate" onclick="openDatePick(this)"><span class="to">~</span>
-            <input id="cfTo" class="dp-in" placeholder="结束日期" readonly data-cb="onContribDate" onclick="openDatePick(this)">
-          </span>
+          <span class="seg" id="cfSeg"></span>
         </div>
         <div class="cont-bar" id="contribBar"></div>
         <div class="lg-row" id="contribLg"></div>
         <table class="mtbl" id="contribTbl"></table>
         <div class="dnote2" id="contribNote"></div>
-        <div id="contribAdvice"></div>
       </div>
 
       <!-- ===== ⑥ 召回执行：召回触达分析 ===== -->
@@ -987,7 +848,6 @@
         <div class="ra-h"><b>①</b>触达耗时效果 · 距进入待召回 → 首次触达</div>
         <table class="mtbl ra-grid" id="raTimeTbl"></table>
         <div class="dnote2" id="raNote"></div>
-        <div id="raAdvice"></div>
       </div>
 
     <!-- ===== 无可见板块时的兜底空态（r69） ===== -->
@@ -1019,11 +879,9 @@
       <div class="md-box">
         <div class="md-head">稳定留存规则配置<span class="x" onclick="closeKeepRule()">&times;</span></div>
         <div class="md-body">
-          <div class="md-note">该口径用于衡量<b>召回后能否沉淀为长期价值会员</b>，修改后立即作用于「召回漏斗」的「稳定留存」环节，并同步更新口径说明。</div>
-          <div class="md-row"><span class="md-lb">连续有消费的自然月数</span>
-            <input class="md-num" id="keepMonths" value="3"> 个月</div>
-          <div class="md-row"><span class="md-lb">近 90 天消费次数 ≥</span>
-            <input class="md-num" id="keepTimes" value="2"> 次</div>
+          <div class="md-note">该口径用于衡量<b>召回后能否沉淀为长期价值会员</b>；<b>租户级配置，保存后次日 00:00~05:00 T+1 生效</b>。</div>
+          <div class="md-row"><span class="md-lb">连续有消费的自然月数（2~6）</span>
+            <input class="md-num" id="keepMonths" value="3" min="2" max="6"> 个月</div>
           <div class="md-row"><span class="md-lb">订单口径</span>
             <span class="md-desc" title="系统固定处理，不可配置">已去除全额退款的订单数据</span></div>
           <div class="md-err" id="keepErr"></div>
@@ -1047,7 +905,7 @@
      口径：阶段只有进入条件、没有退出条件；会员始终计入所在阶段人数（无统计窗口）*/
   const DIST = [
     { key:'potential', name:'潜客',      num:21304, pct:'22.7%', color:'#94A3B8', tv:{ month:'+1.1%', quarter:'+2.9%', year:'+7.4%' } },
-    { key:'new',       name:'新注册会员', num:8762,  pct:'9.3%',  color:'#0EA5E9', tv:{ month:'+0.8%', quarter:'+2.1%', year:'+5.6%' } },
+    { key:'newreg',    name:'新注册会员', num:8762,  pct:'9.3%',  color:'#0EA5E9', tv:{ month:'+0.8%', quarter:'+2.1%', year:'+5.6%' } },
     { key:'first',     name:'首消会员',   num:9860,  pct:'10.5%', color:'#14B8A6', tv:{ month:'+1.6%', quarter:'+3.4%', year:'+8.2%' } },
     { key:'active',    name:'活跃会员',   num:19540, pct:'20.8%', color:'#10B981', tv:{ month:'+2.3%', quarter:'+6.2%', year:'+13.8%' } },
     { key:'repeat',    name:'复购会员',   num:12690, pct:'13.5%', color:'#3B82F6', tv:{ month:'+3.1%', quarter:'+7.8%', year:'+16.2%' } },
@@ -1100,15 +958,12 @@
   /* 列 = 进入后第 N 个月（M0 = 进入当月）；区间选几个月就展示几列，最长 12 个月 */
   const HEAT_COLS = ['M0','M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11'];
   const HEAT_ROWS = [
-    { name:'潜客',      dot:'#94A3B8', base:38200, vals:[100, 42, 28, 19, 14, 11, 8, 7, 6.3, 5.7, 5.2, 4.8] },
     { name:'新注册会员', dot:'#0EA5E9', base:41500, vals:[100, 62, 48, 36, 29, 24, 20, 17.5, 15.5, 14, 12.8, 11.8] },
     { name:'首消会员',   dot:'#14B8A6', base:18600, vals:[100, 66, 52, 40, 32, 27, 22.5, 19, 16.8, 15, 13.6, 12.4] },
     { name:'活跃会员',   dot:'#10B981', base:32800, vals:[100, 71, 58, 47, 39, 33, 28, 24, 21, 18.5, 16.5, 15] },
     { name:'复购会员',   dot:'#3B82F6', base:11570, vals:[100, 78, 66, 56, 48, 42, 36, 31.5, 28, 25, 22.5, 20.5] },
     { name:'忠诚会员',   dot:'#8B5CF6', base:6430,  vals:[100, 85, 76, 68, 61, 56, 50, 45, 41, 37.5, 34.5, 32] },
     { name:'高价值会员', dot:'#FD9026', base:5400,  vals:[100, 89, 83, 78, 74, 71, 68, 65, 62, 59.5, 57.5, 55.5] },
-    { name:'休眠会员',   dot:'#B45309', base:14600, vals:[100, 45, 31, 23, 17, 13, 10, 8.5, 7.4, 6.5, 5.8, 5.2] },
-    { name:'流失会员',   dot:'#EF4444', base:6100,  vals:[100, 3, 2, 1.5, 1, 0.8, 0.5, 0.4, 0.3, 0.3, 0.2, 0.2] }
   ];
   /* 可选月份：截至数据时间往前 24 个月（最多可选 12 个月、至少 3 个月） */
   const MONTH_ALL = (() => {
@@ -1237,16 +1092,15 @@
   };
   const MINI_SCOPE_TEXT = { all:'全部待召回会员', dormant:'休眠会员', lost:'流失会员' };
   /* 稳定留存规则：可在「稳定留存规则配置」中调整 */
-  const keepRule = { months:3, times:2 };
+  const keepRule = { months:3 };
   /* 订单口径为系统固定处理，不在配置项中开放 */
   const KEEP_ORDER_TEXT = '已去除全额退款的订单数据';
   function keepDefText(){
-    return '连续 ' + keepRule.months + ' 个自然月有消费、且近 90 天消费 ≥ ' + keepRule.times + ' 次的会员'
-      + '（' + KEEP_ORDER_TEXT + '）；该口径用于衡量召回后能否沉淀为长期价值会员。';
+    return '连续 ' + keepRule.months + ' 个自然月有消费的会员'
+      + '（' + KEEP_ORDER_TEXT + '，租户级、次日 00:00~05:00 T+1 生效）。';
   }
   function openKeepRule(){
     document.getElementById('keepMonths').value = keepRule.months;
-    document.getElementById('keepTimes').value = keepRule.times;
     document.getElementById('keepErr').textContent = '';
     document.getElementById('keepErr').classList.remove('on');
     document.getElementById('keepMask').classList.add('on');
@@ -1254,18 +1108,31 @@
   function closeKeepRule(){ document.getElementById('keepMask').classList.remove('on'); }
   function saveKeepRule(){
     const m = parseInt(document.getElementById('keepMonths').value, 10);
-    const t = parseInt(document.getElementById('keepTimes').value, 10);
     const err = document.getElementById('keepErr');
-    if(!(m >= 1 && m <= 12)){ err.textContent = '连续有消费的自然月数请填写 1~12 之间的整数'; err.classList.add('on'); return; }
-    if(!(t >= 1 && t <= 20)){ err.textContent = '近 90 天消费次数请填写 1~20 之间的整数'; err.classList.add('on'); return; }
-    keepRule.months = m; keepRule.times = t;
+    if(!(m >= 2 && m <= 6)){ err.textContent = '连续有消费的自然月数请填写 2~6 之间的整数'; err.classList.add('on'); return; }
+    keepRule.months = m;
     closeKeepRule();
     renderMini();
     toastLike('✓ 稳定留存规则已更新：' + keepDefText().split('；')[0]);
   }
 
   /* 新增内容块数据 */
-  let fnDate = { from:'', to:'' }, rcDate = { from:'', to:'' };
+  /* 2.0：取消自定义日期区间，统一收敛为 5 档固定统计桶（默认近 90 天） */
+  const PERIOD_BUCKETS = [
+    { k:7,   t:'近 7 天' },
+    { k:30,  t:'近 30 天' },
+    { k:90,  t:'近 90 天' },
+    { k:180, t:'近 180 天' },
+    { k:365, t:'近 365 天' }
+  ];
+  let fnDays = 90, rcDays = 90, cfDays = 90, flowDays = 90;
+  function bucketLabel(d){ return (PERIOD_BUCKETS.filter(b => b.k === d)[0] || { t:'近 ' + d + ' 天' }).t; }
+  function renderBucketSeg(elId, cur, onPick){
+    const el = document.getElementById(elId);
+    if(!el) return;
+    el.innerHTML = PERIOD_BUCKETS.map(b => `<button type="button" class="${b.k === cur ? 'on' : ''}" data-d="${b.k}">${b.t}</button>`).join('');
+    el.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => onPick(parseInt(btn.dataset.d, 10))));
+  }
 
   /* 9) 召回触达分析：触达耗时（响应速度）；召回成功 = 触达后 30 天内产生消费 */
   const RA_TIMING = [
@@ -1336,6 +1203,8 @@
       const v = document.getElementById('regionVal');
       v.textContent = region.n; v.classList.remove('ph');
       document.getElementById('regionCbb').classList.remove('on');
+      const pn = document.getElementById('regionProspectNote');
+      if(pn) pn.style.display = region.s < 1 ? 'inline-block' : 'none';
       renderDist(); renderHeat(); renderMini();
       toastLike('✓ 已切换数据范围：' + region.n);
     }));
@@ -1350,7 +1219,7 @@
     const n = appliedMonths.length, k = n / 12;
     const cols = heatCols(), kmax = cols.length - 1, vsOf = r => heatVals(r);
     document.getElementById('heatCap').innerHTML =
-      `统计进入月份：<b>${monthRange()}</b>（共 ${n} 个月） · 观察至 <b>M${kmax}</b>（M0 = 进入当月，M${kmax} = 进入后第 ${kmax} 个月） · 大区：<b>${region.n}</b>`;
+      `统计进入月份：<b>${monthRange()}</b>（共 ${n} 个月） · 观察至 <b>M${kmax}</b>（M0 = 进入当月，M${kmax} = 进入后第 ${kmax} 个月） · 大区：<b>${region.n}</b> · <b>留存率 = 期初处于该阶段的会员中，第 N 月仍处于该阶段或更高阶段的比例</b>`;
     const tbl = document.getElementById('heatTable');
     /* 列数少时收窄表格并居中，避免格子被拉成扁条 */
     if(cols.length <= 6){
@@ -1375,18 +1244,6 @@
     </tr>`;
     }).join('');
     tbl.innerHTML = head + '<tbody>' + body + '</tbody>';
-    /* 系统优化建议：基于当前区间与当前可观察列推演 */
-    const lastV = r => { const v = vsOf(r); return v[v.length - 1]; };
-    const weak = HEAT_ROWS.slice().sort((a, b) => lastV(a) - lastV(b))[0];
-    const strong = HEAT_ROWS.slice().sort((a, b) => lastV(b) - lastV(a))[0];
-    const drop1 = HEAT_ROWS.slice().sort((a, b) => (vsOf(b)[0] - vsOf(b)[1]) - (vsOf(a)[0] - vsOf(a)[1]))[0];
-    const d1 = numText(+(vsOf(drop1)[0] - vsOf(drop1)[1]).toFixed(1));
-    aiReg('heatAdvice', '留存热力图 · 系统优化建议', 460, function(){ return adviceBlock([
-      `首月流失最大：<b>${drop1.name} M0 → M1 流失 ${d1}%</b>，建议把首月触达从 1 次加到 2~3 次，并在 M1 叠加首单券。`,
-      `长期留存最弱：<b>${weak.name} 第 ${kmax} 个月仅 ${numText(lastV(weak))}%</b>，建议为该阶段单独配置月度唤醒画布，避免与其他阶段共用节奏。`,
-      `可复制经验：<b>${strong.name} 第 ${kmax} 个月仍有 ${numText(lastV(strong))}%</b>，建议把它的权益与触达节奏复用到「${weak.name}」。`
-    ]); });
-aiMount('heatAdvice');
     /* 关键结论随区间重算（原为写死的两条） */
     document.getElementById('heatNotes').innerHTML =
       `<div>最大漏量发生在 <b>${drop1.name} M0 → M1（流失 ${d1}%）</b></div>`
@@ -1394,9 +1251,11 @@ aiMount('heatAdvice');
   }
   function renderFunnel(){
     /* 平方根尺度压缩宽度：避免尾部收成一根针；右侧改为与漏斗带对齐的「阶段 / 人数 / 环节进阶率」标签列 */
-    const CX = 172, W = 300, H = 60, TOP = 48, MAX = FUNNEL[0].val, MINW = 46;
+    const fk = fnDays / 90;
+    const fVal = v => Math.max(1, Math.round(v * fk));
+    const CX = 172, W = 300, H = 60, TOP = 48, MAX = fVal(FUNNEL[0].val), MINW = 46;
     const wOf = v => Math.max(MINW, W * Math.sqrt(v / MAX));
-    const ws = FUNNEL.map(f => wOf(f.val));
+    const ws = FUNNEL.map(f => wOf(fVal(f.val)));
     /* r71d：7 档严格单调递进（深 → 浅），层与层之间亮度差约 8%，进阶层级一眼可辨 */
     const RAMP = ['#D95C08','#E9741A','#F28C36','#F7A45C','#FABD86','#FDCFA6','#FEE3C8'];
     const LX = 340, VX = 524, PILL_R = 664, PILL_W = 62;
@@ -1417,7 +1276,7 @@ aiMount('heatAdvice');
         + ` stroke="#F2DCC4" stroke-width="1" stroke-dasharray="3 4"/>`);
       parts.push(`<circle cx="${LX + 6}" cy="${cy}" r="3.6" fill="${RAMP[i]}"/>`);
       parts.push(`<text x="${LX + 16}" y="${cy + 4.5}" fill="#1F2937" font-size="12.5" font-weight="600">${f.name}</text>`);
-      parts.push(`<text x="${VX}" y="${cy + 4.5}" text-anchor="end" fill="#D97706" font-size="12.5" font-weight="700">${fmt(f.val)}</text>`);
+      parts.push(`<text x="${VX}" y="${cy + 4.5}" text-anchor="end" fill="#D97706" font-size="12.5" font-weight="700">${fmt(fVal(f.val))}</text>`);
       if(i < FUNNEL.length - 1){
         parts.push(`<g class="fn-lb" style="animation-delay:${i * 80 + 220}ms">`
           + `<rect x="${PILL_R - PILL_W}" y="${cy - 11}" width="${PILL_W}" height="22" rx="11"`
@@ -1437,15 +1296,8 @@ aiMount('heatAdvice');
       `<div>最大瓶颈环节：<b>${FUNNEL[worst].name} → ${FUNNEL[worst + 1].name}（进阶率 ${advRate(worst)}%）</b></div>`
       + `<div>进阶最顺：<span class="ok">${FUNNEL[best].name} → ${FUNNEL[best + 1].name}（${advRate(best)}%）</span></div>`
       + `<div>口径：与「会员旅程配置」的阶段类型一致，仅覆盖<b>系统默认阶段 + 普通阶段</b>（${FUNNEL.map(f => f.name).join(' → ')}）；`
-      + `<b>待召回阶段</b>（休眠会员、流失会员）不参与转化。进阶率 = 下一阶段进入人数 ÷ 本阶段进入人数；`
+      + `<b>待召回阶段</b>（休眠会员、流失会员）不参与转化。<b>向上穿透累计口径</b>：会员进入更高阶段时，同时计入其经过的各低阶段；进阶率 = 下一阶段进入人数 ÷ 本阶段进入人数；统计桶：<b>${bucketLabel(fnDays)}</b>；`
       + `人数为期内流转进入该阶段的人数，与「生命周期阶段分布」的存量人数口径不同。</div>`;
-    /* 系统优化建议 */
-    aiReg('fnAdvice', '阶段转化漏斗 · 系统优化建议', 420, function(){ return adviceBlock([
-      `最大瓶颈环节：<b>${FUNNEL[worst].name} → ${FUNNEL[worst + 1].name}（进阶率仅 ${advRate(worst)}%）</b>，建议在该阶段停留窗口内追加 1 次企微 1v1 + 定向券，先把它拉到 40% 以上。`,
-      `「${FUNNEL[1].name} → ${FUNNEL[2].name}」是首单后转活跃的关键一环（${advRate(1)}%），建议把首单拆成两步：注册 24 小时内用低门槛券促成首单，第 7 天再推「第二次消费」任务。`,
-      `进阶最顺的是 <b>${FUNNEL[best].name} → ${FUNNEL[best + 1].name}（${advRate(best)}%）</b>，建议把该环节的权益与触达节奏沉淀为模板，复用到瓶颈环节。`
-    ]); });
-aiMount('fnAdvice');
   }
 
   function renderMini(){
@@ -1453,26 +1305,19 @@ aiMount('fnAdvice');
     const list = MINI_MAP[scope] || MINI_MAP.all;
     document.getElementById('miniFunnel').innerHTML = list.map((m, i) => `
       <div class="mf-row mf-${i}" style="width:${m.w}%;animation-delay:${i * 80}ms">
-        <div class="mf-n">${fmt(sc(m.n))}</div>
+        <div class="mf-n">${fmt(sc(Math.max(1, Math.round(m.n * rk))))}</div>
         <div class="mf-l">${m.l}<span class="mf-p">${m.p}</span>
           ${m.l === '稳定留存' ? `<span class="q" onclick="event.stopPropagation();this.classList.toggle('on')">?<span class="q-tip"><b>稳定留存定义：</b>${keepDefText()}</span></span>` : ''}
         </div>
       </div>`).join('');
+    const rk = rcDays / 90;
     const first = list[0].n, keep = list[4].n;
+    const naturalBack = Math.max(1, Math.round((scope === 'lost' ? 142 : (scope === 'dormant' ? 386 : 528)) * rk));
     const rate = (keep / first * 100).toFixed(1);
     document.getElementById('miniNote').innerHTML =
       `范围：<b>${MINI_SCOPE_TEXT[scope]}</b> · 整体留存率 <b>${rate}%</b>（${fmt(sc(keep))} / ${fmt(sc(first))} 待召回会员），稳定留存占召回 50%（${fmt(sc(Math.round(keep * 0.5)))}/${fmt(sc(Math.round(keep * 1.0)))}）`
+      + `<div id="miniNatural">另有<b>未触达自然回流 ${fmt(sc(naturalBack))} 人</b>（不计入触达召回） · 统计桶：<b>${bucketLabel(rcDays)}</b></div>`
       + `<div>口径：稳定留存 = ${keepDefText()}</div>`;
-    /* 系统优化建议 */
-    const cReach = (list[1].n / list[0].n * 100).toFixed(1);
-    const cBuy = (list[2].n / list[1].n * 100).toFixed(1);
-    const cKeep = (list[4].n / list[0].n * 100).toFixed(1);
-    aiReg('miniAdvice', '召回漏斗 · 系统优化建议', 400, function(){ return adviceBlock([
-      `触达转化：触达 ${fmt(sc(list[1].n))} 人（${cReach}%）→ 消费 ${fmt(sc(list[2].n))} 人（按触达口径 ${cBuy}%），建议对「触达未消费」人群在 48 小时内追加一张大额券。`,
-      `整体留存率 <b>${cKeep}%</b>，按当前「稳定留存」口径仍有 ${fmt(sc(list[4].n))} 人沉淀，建议把稳定留存会员自动写入会员权益画布，做长期维护。`,
-      `「等待 → 条件判断」建议按人群分层设置：${MINI_SCOPE_TEXT[scope]}建议把首次等待从当前节奏压缩 1 天，抢在流失临界点前触达。`
-    ]); });
-aiMount('miniAdvice');
   }
 
   /* ===================== 统计周期（日期筛选）与系统优化建议 ===================== */
@@ -1495,11 +1340,6 @@ aiMount('miniAdvice');
       ? '未选择日期，按默认近 90 天统计'
       : from + ' ~ ' + to + '（' + days + ' 天）';
   }
-  /* 标题由 AI 卡片头统一承载（卡片头已显示「区块名 · 系统优化建议」），此处只输出条目 */
-  function adviceBlock(items){
-    return '<div class="advice"><ul class="adv-list">'
-      + items.map(x => '<li>' + x + '</li>').join('') + '</ul></div>';
-  }
 
   /* ===================== 新增分析维度（5~8） ===================== */
   const hexA2 = (hex, a) => {
@@ -1509,7 +1349,7 @@ aiMount('miniAdvice');
   /* 5) 消费贡献：各阶段人均消费（元），num 取自 DIST 保持同源 */
   const CONTRIB = [
     { key:'potential', name:'潜客',       color:'#94A3B8', rate90:0     },
-    { key:'new',       name:'新注册会员', color:'#0EA5E9', rate90:68.5  },
+    { key:'newreg',    name:'新注册会员', color:'#0EA5E9', rate90:0     },
     { key:'first',     name:'首消会员',   color:'#14B8A6', rate90:158   },
     { key:'active',    name:'活跃会员',   color:'#10B981', rate90:312   },
     { key:'repeat',    name:'复购会员',   color:'#3B82F6', rate90:486   },
@@ -1518,12 +1358,6 @@ aiMount('miniAdvice');
     { key:'dormant',   name:'休眠会员',   color:'#B45309', rate90:46    },
     { key:'lost',      name:'流失会员',   color:'#EF4444', rate90:12    }
   ];
-  let contribRange = defaultRange();                       // [from, to]，默认近 90 天
-  function onContribDate(){
-    contribRange = [ document.getElementById('cfFrom').value, document.getElementById('cfTo').value ];
-    renderContrib();
-    toastLike('消费贡献统计周期：' + rangeText(contribRange[0], contribRange[1]));
-  }
   /* 7) 阶段停留时长：dist = [0-7天, 8-30天, 31-90天, 90天+] 占比 */
   const STAY = [
     { name:'潜客',       color:'#94A3B8', avg:4.2,   med:3,   over:8.4,  dist:[62,28,8,2] },
@@ -1546,10 +1380,7 @@ aiMount('miniAdvice');
     { k:'降阶', c:'#F0A428' }, { k:'流失', c:'#E05555' }
   ];
   /* 时间维度：近 30 天 / 近 90 天 / 近一年（样本量与流转结果都随时间窗口变化） */
-  const FLOW_DIMS = [
-    { k:'d30', t:'近 30 天' }, { k:'d90', t:'近 90 天' }, { k:'y1', t:'近一年' }
-  ];
-  let flowDim = 'd90';
+  /* 2.0：流转去向矩阵改为 5 档固定统计桶（近 7/30/90/180/365 天，默认近 90 天） */
   const FLOW = [
     { name:'潜客',       n:{ d30:16180, d90:40880, y1:148600 },
       vals:{ d30:[24.6, 39.2, 19.4, 16.8], d90:[22.4, 41.6, 18.8, 17.2], y1:[21.2, 42.8, 18.4, 17.6] } },
@@ -1572,8 +1403,8 @@ aiMount('miniAdvice');
   ];
 
   function contribRows(){
-    const k = rangeDays(contribRange[0], contribRange[1]) / DAYS90;   // 相对近 90 天的缩放
-    const rows = CONTRIB.map(c => {
+    const k = cfDays / DAYS90;   // 相对近 90 天的缩放（2.0：5 档固定统计桶）
+    const rows = CONTRIB.filter(c => c.key !== 'potential' && c.key !== 'newreg').map(c => {
       const d = DIST.filter(x => x.key === c.key)[0] || { num:0 };
       const avg = Math.round(c.rate90 * k);
       return { name:c.name, color:c.color, num:d.num, avg:avg, amt:Math.round(d.num * avg) };
@@ -1587,7 +1418,7 @@ aiMount('miniAdvice');
   }
   function renderContrib(){
     const rows = contribRows();
-    const days = rangeDays(contribRange[0], contribRange[1]);
+    const days = cfDays;
     const withAmt = rows.filter(r => r.shareAmt > 0.05);
     document.getElementById('contribBar').innerHTML = withAmt.map(r =>
       `<i style="flex:${r.shareAmt};background:${r.color}" title="${r.name} ${r.shareAmt.toFixed(1)}%">`
@@ -1610,56 +1441,31 @@ aiMount('miniAdvice');
     const top = rows.slice().sort((a, b) => b.shareAmt - a.shareAmt)[0];
     const best = rows.filter(r => r.amt > 0).slice().sort((a, b) => (b.shareAmt / b.shareNum) - (a.shareAmt / a.shareNum))[0];
     document.getElementById('contribNote').innerHTML =
-      `<div>· 统计周期：<b>${rangeText(contribRange[0], contribRange[1])}</b></div>`
+      `<div>· 统计桶：<b>${bucketLabel(cfDays)}</b></div>`
       + `<div>· 消费金额最高：<b>${top.name}（${top.shareAmt.toFixed(1)}%）</b>，`
       + `人均消费 ¥${fmt(Math.round(top.avg))}</div>`
       + `<div>· 贡献效率最高：<b>${best.name} ${(best.shareAmt / best.shareNum).toFixed(2)}×</b>`
       + `（${best.shareNum.toFixed(1)}% 的人数贡献了 ${best.shareAmt.toFixed(1)}% 的消费金额）</div>`
-      + `<div>· 口径：按阶段统计会员数与其人均消费，消费金额 = 会员数 × 人均消费；贡献效率 = 金额贡献 ÷ 人数占比，&gt;1 表示该阶段「人均贡献高于平均」。</div>`;
-    /* 系统优化建议 */
-    const byName = n => rows.filter(r => r.name === n)[0];
-    const hv = byName('高价值会员'), nn = byName('新注册会员');
-    const lowNamesThe = ['休眠会员','流失会员'].map(byName).filter(Boolean);
-    const lowNum = lowNamesThe.reduce((a, r) => a + r.shareNum, 0);
-    const lowAmt = lowNamesThe.reduce((a, r) => a + r.shareAmt, 0);
-    aiReg('contribAdvice', '会员消费贡献分析 · 系统优化建议', 420, function(){ return adviceBlock([
-      `高价值会员贡献效率 <b>${(hv.shareAmt / hv.shareNum).toFixed(2)}×</b>，建议把权益预算优先投向该人群，并同步做保级/升级双通道。`,
-      `休眠 + 流失会员合计 <b>${lowNum.toFixed(1)}%</b> 的人数只贡献 <b>${lowAmt.toFixed(1)}%</b> 的消费金额，建议改用低成本触达（短信 / 企微群发），不做高额券补贴。`,
-      `新注册会员人数占比 <b>${nn.shareNum.toFixed(1)}%</b>、金额贡献仅 <b>${nn.shareAmt.toFixed(1)}%</b>，建议用首单券 + 加购召回把首单转化率提上去。`
-    ]); });
-aiMount('contribAdvice');
+      + `<div>· 口径：<b>按会员当前归属阶段归集订单贡献</b>（不含潜客与新注册会员）；消费金额 = 会员数 × 人均消费；贡献效率 = 金额贡献 ÷ 人数占比，&gt;1 表示该阶段「人均贡献高于平均」。</div>`;
   }
 
   function renderStay(){
     document.getElementById('stayTbl').innerHTML =
       '<thead><tr><th>阶段</th><th class="num">平均停留</th><th class="num">中位数</th>'
-      + '<th>停留天数分布</th><th class="num">超期未流转</th></tr></thead><tbody>'
+      + '<th>停留天数分布</th></tr></thead><tbody>'
       + STAY.map(r => `<tr>
           <td class="nm"><span class="st-dot" style="--dot:${r.color}"><i></i></span>${r.name}</td>
           <td class="num">${r.avg.toFixed(1)} 天</td>
           <td class="num mut">${r.med} 天</td>
           <td><div class="stack">${r.dist.map((v, i) =>
             `<i style="flex:${v};background:${STAY_BANDS[i].c}" title="${STAY_BANDS[i].t} ${v}%"></i>`).join('')}</div></td>
-          <td class="num ${r.over >= 25 ? 'hl' : ''}">${r.over.toFixed(1)}%</td>
         </tr>`).join('') + '</tbody>';
     document.getElementById('stayNote').innerHTML =
       `<div><span class="lg-row" style="display:flex;gap:14px;margin:0 0 6px">${STAY_BANDS.map(b =>
         `<span><i style="background:${b.c}"></i>${b.t}</span>`).join('')}</span></div>`
       + `<div>· 停留最长：<b>${STAY.slice().sort((a, b) => b.avg - a.avg)[0].name}`
-      + `（平均 ${STAY.slice().sort((a, b) => b.avg - a.avg)[0].avg.toFixed(1)} 天）</b>；`
-      + `超期未流转最高：<b>${STAY.slice().sort((a, b) => b.over - a.over)[0].name}`
-      + `（${STAY.slice().sort((a, b) => b.over - a.over)[0].over.toFixed(1)}%）</b></div>`
-      + `<div>· 口径：停留时长 = 进入该阶段到流转至下一阶段的天数；「超期未流转」= 停留时长超过该阶段目标天数的会员占比。</div>`;
-    /* 系统优化建议 */
-    const maxOver = STAY.slice().sort((a, b) => b.over - a.over)[0];
-    const maxAvg = STAY.slice().sort((a, b) => b.avg - a.avg)[0];
-    const fastStages = STAY.filter(r => r.dist[0] < 20).map(r => r.name);
-    aiReg('stayAdvice', '阶段停留时长分布 · 系统优化建议', 400, function(){ return adviceBlock([
-      `超期未流转最高：<b>${maxOver.name} ${maxOver.over}%</b>，建议为超期会员配置自动流转规则，避免长期滞留在同一阶段。`,
-      `平均停留最长：<b>${maxAvg.name} ${maxAvg.avg} 天</b>，建议在该阶段设置 30 天的触达节奏，并在到期前 7 天提前提醒。`,
-      `「0-7 天」占比低于 20% 的阶段（${fastStages.join('、')}）决策链路偏长，建议简化权益领取与核销步骤，缩短首触达到转化的时间。`
-    ]); });
-aiMount('stayAdvice');
+      + `（平均 ${STAY.slice().sort((a, b) => b.avg - a.avg)[0].avg.toFixed(1)} 天）</b></div>`
+      + `<div>· 口径：停留时长 = 进入该阶段到流转至下一阶段的天数（2.0 已移除「超期未流转」列——阶段无目标停留上限，不定义超期）。</div>`;
   }
 
   function renderRecallAnalyze(){
@@ -1684,31 +1490,24 @@ aiMount('stayAdvice');
     const bestKeep = RA_TIMING.slice().sort((a, b) => b.keep - a.keep)[0];
     document.getElementById('raNote').innerHTML =
       `<div>· 24 小时内触达：<b>${fmt(inTime.touch)} 人次（${fastShare.toFixed(1)}%）</b>，召回率 <b>${(inTime.back / inTime.touch * 100).toFixed(1)}%</b>、回流后 30 天留存 <b>${inTime.keep.toFixed(1)}%</b>，三项均为最高</div>`
-      + `<div>· 口径：仅统计进入待召回阶段后 30 天内有触达记录的会员；「召回成功」= 触达后 30 天内产生消费；成本仅含触达费用，不含券与折扣。</div>`;
-    aiReg('raAdvice', '召回触达分析 · 系统优化建议', 620, function(){ return adviceBlock([
-      `响应最快（${bestRate.t}）的召回率 <b>${(bestRate.back / bestRate.touch * 100).toFixed(1)}%</b>、回流后 30 天留存 <b>${bestKeep.keep.toFixed(1)}%</b> 都是最高，但目前只有 <b>${fastShare.toFixed(1)}%</b> 的触达发生在 24 小时内 —— 建议把首触 SLA 压到 24 小时，待召回名单实时推给归属导购。`,
-      `超过 3 天才触达的会员，召回率降到 <b>${(RA_TIMING[2].back / RA_TIMING[2].touch * 100).toFixed(1)}%</b>、回流后 30 天留存 <b>${RA_TIMING[2].keep.toFixed(1)}%</b>，仅为 24 小时内触达的 <b>${((RA_TIMING[2].back / RA_TIMING[2].touch) / (inTime.back / inTime.touch) * 100).toFixed(0)}%</b> —— 建议把「4 天以上才首触」的名单单独导出，作为待召回名单实时推送的重点整改项。`,
-      `首触成本随时效上升：24 小时内 <b>¥${inTime.cost.toFixed(2)}</b>/人次，7 天以上升到 <b>¥${RA_TIMING[3].cost.toFixed(2)}</b>/人次；建议在待召回名单生成时即触发首触，避免「越晚越贵、越贵越难召回」。`
-    ]); });
-aiMount('raAdvice');
+      + `<div>· 口径：<b>仅统计可追踪的自动化触达</b>；「召回成功」= 触达后 30 天内产生消费；<b>单人召回成本 =（短信费用 + 券核销成本）÷ 召回人数</b>；<b>触达后 30 天为成熟期，未成熟数据置灰</b>。</div>`;
   }
+  function flowKeyOf(d){ return d <= 30 ? 'd30' : (d >= 365 ? 'y1' : 'd90'); }
   function renderFlowSeg(){
-    document.getElementById('flowSeg').innerHTML = FLOW_DIMS
-      .map(d => `<button class="${d.k === flowDim ? 'on' : ''}" data-d="${d.k}">${d.t}</button>`).join('');
-    document.querySelectorAll('#flowSeg button').forEach(b => b.addEventListener('click', () => {
-      flowDim = b.dataset.d;
-      renderFlowSeg(); renderFlow();
-      toastLike('流转去向矩阵已切换为「' + FLOW_DIMS.filter(d => d.k === flowDim)[0].t + '」');
-    }));
+    renderBucketSeg('flowSeg', flowDays, d => {
+      flowDays = d; renderFlowSeg(); renderFlow();
+      toastLike('流转去向矩阵已切换为「' + bucketLabel(flowDays) + '」');
+    });
   }
   function renderFlow(){
-    const dim = FLOW_DIMS.filter(d => d.k === flowDim)[0] || FLOW_DIMS[0];
+    const fk = flowKeyOf(flowDays), scale = flowDays / (fk === 'd30' ? 30 : (fk === 'y1' ? 365 : 90));
+    const dim = { t: bucketLabel(flowDays) };
     document.getElementById('flowTbl').innerHTML =
       '<thead><tr><th>来源阶段</th><th class="num">样本量</th>'
       + FLOW_COLS.map(c => `<th class="c">${c.k}</th>`).join('') + '</tr></thead><tbody>'
       + FLOW.map(r => `<tr>
-          <td class="nm">${r.name}</td><td class="num mut">${fmt(r.n[flowDim])}</td>
-          ${r.vals[flowDim].map((v, i) => {
+          <td class="nm">${r.name}</td><td class="num mut">${fmt(Math.max(1, Math.round(r.n[fk] * scale)))}</td>
+          ${r.vals[fk].map((v, i) => {
             if(v == null) return '<td class="c mut">—</td>';
             const a = 0.08 + 0.62 * Math.min(v, 60) / 60;
             return `<td class="c" style="background:${hexA2(FLOW_COLS[i].c, a.toFixed(2))};`
@@ -1716,7 +1515,7 @@ aiMount('raAdvice');
           }).join('')}
         </tr>`).join('') + '</tbody>';
     /* 各列最大值用于结论 */
-    const cell = (k) => FLOW.map(r => ({ n:r.name, v:r.vals[flowDim][FLOW_COLS.map(c => c.k).indexOf(k)] }))
+    const cell = (k) => FLOW.map(r => ({ n:r.name, v:r.vals[fk][FLOW_COLS.map(c => c.k).indexOf(k)] }))
       .filter(x => x.v != null).sort((a, b) => b.v - a.v)[0];
     const up = cell('升阶'), down = cell('降阶'), lost = cell('流失'), keep = cell('保持');
     document.getElementById('flowNote').innerHTML =
@@ -1724,23 +1523,8 @@ aiMount('raAdvice');
       + `　｜　流失最多：<b>${lost.n} ${lost.v.toFixed(1)}%</b></div>`
       + `<div>· 稳定性最好：<b>${keep.n} 保持率 ${keep.v.toFixed(1)}%</b></div>`
       + `<div>· 口径：<b>${dim.t}</b>内每个阶段会员的下一步流转结果分布；「升阶」= 流转到更高价值阶段，「降阶」= 流转到更低价值阶段，行合计 100%；高价值会员已处于最高阶段，升阶不适用。</div>`;
-    /* 系统优化建议 */
-    aiReg('flowAdvice', '生命周期流转去向矩阵 · 系统优化建议', 400, function(){ return adviceBlock([
-      `降阶最多：<b>${down.n} ${down.v.toFixed(1)}%</b>，建议在降阶发生前 7 天做一次挽留（权益到期提醒 + 专属券）。`,
-      `流失最多：<b>${lost.n} ${lost.v.toFixed(1)}%</b>，建议把该人群自动写入「待召回」画布，把响应时间压缩到 24 小时内。`,
-      `保持最稳：<b>${keep.n} 保持率 ${keep.v.toFixed(1)}%</b>，建议把它的运营节奏沉淀为模板，复用到降阶/流失占比高的阶段。`
-    ]); });
-aiMount('flowAdvice');
   }
 
-  function onFunnelDate(){
-    fnDate = { from:document.getElementById('fnFrom').value, to:document.getElementById('fnTo').value };
-    toastLike(fnDate.from || fnDate.to ? ('阶段转化漏斗已按 ' + (fnDate.from || '开始') + ' ~ ' + (fnDate.to || '结束') + ' 统计') : '阶段转化漏斗：已清空日期筛选');
-  }
-  function onRecallDate(){
-    rcDate = { from:document.getElementById('rcFrom').value, to:document.getElementById('rcTo').value };
-    toastLike(rcDate.from || rcDate.to ? ('召回漏斗已按 ' + (rcDate.from || '开始') + ' ~ ' + (rcDate.to || '结束') + ' 统计') : '召回漏斗：已清空日期筛选');
-  }
 
 
   /* ===================== 日期选择器（r71e） ===================== */
@@ -1891,7 +1675,7 @@ aiMount('flowAdvice');
   function dataTimeText(){ return (document.getElementById('liveTime').textContent || '').replace('更新时间-', ''); }
   function buildExportHTML(){
     const clone = document.querySelector('.content').cloneNode(true);
-    clone.querySelectorAll('.dash-tools, .seg, .hm-wrap, .flt-range, .dcard-hd .exp, .cbb-pop, .q-tip, .md-mask, .ai-btn, .ai-again, .ai-card:not(.on), .blk-zbtn, #blkEmpty').forEach(el => el.remove());
+    clone.querySelectorAll('.dash-tools, .seg, .hm-wrap, .flt-range, .dcard-hd .exp, .cbb-pop, .q-tip, .md-mask, .blk-zbtn, #blkEmpty').forEach(el => el.remove());
     /* r69：隐藏的板块不进报告；两列容器只剩一张卡时整行铺满 */
     clone.querySelectorAll('.dcard[data-off="1"]').forEach(el => el.remove());
     clone.querySelectorAll('.two-col').forEach(tc => { if(!tc.querySelector('.dcard')) tc.remove(); });
@@ -1971,13 +1755,6 @@ aiMount('flowAdvice');
       + '.st-dot.off i{background:#C4CAD2;}.st-dot.off{color:#98A1AE;}\n'
       + '.heat-cap,.hd-lb{font-size:12.5px;color:#6B7280;}\n'
       + '.dist-cap{font-size:12.5px;color:#6B7280;margin:-6px 0 12px;}.dist-cap b{color:#D97706;}\n'
-      + '.ai-card{border:1px solid #F2E7DA;border-radius:8px;background:#fff;margin-top:10px;}\n'
-      + '.ai-hd{display:flex;align-items:center;gap:8px;padding:11px 15px;background:#FFFBF6;border-bottom:1px solid #F4EAE0;border-radius:7px 7px 0 0;font-size:13.5px;font-weight:600;color:#2A3140;}\n'
-      + '\n'
-      + '.ai-badge{display:inline-block;height:20px;line-height:20px;padding:0 8px;border-radius:11px;background:#FFF1E3;color:#D97706;font-size:11px;font-weight:600;}\n'
-      + '.ai-time{font-size:11.5px;color:#A6AEBA;}.ai-note{font-size:11.5px;color:#C3C8D0;}\n'
-      + '.ai-bd{padding:3px 15px 14px;}.ai-bd .advice{background:transparent;border:none;padding:0;margin:0;}\n'
-      + '.ai-bd .adv-list li{font-size:12.5px;color:#6B7280;line-height:1.95;}\n'
       + '.mtbl{width:100%;border-collapse:collapse;font-size:12.5px;}\n'
       + '.mtbl th{text-align:left;color:#98A1AE;font-weight:500;font-size:12px;padding:0 8px 9px;white-space:nowrap;}\n'
       + '.mtbl td{padding:9px 8px;border-top:1px solid #F1F3F6;color:#4B5563;}\n'
@@ -1994,7 +1771,6 @@ aiMount('flowAdvice');
       + '.stack i{display:block;height:100%;}\n'
       + '.dnote2{font-size:12.5px;color:#6B7280;line-height:1.95;margin-top:12px;}.dnote2 b{color:#D97706;}\n'      + '.cap-fold{margin-top:8px;}.cap-lb{font-size:11px;color:#B0B8C4;margin-bottom:4px;}\n'      + '.cap-body{display:block;padding:9px 12px;background:#FAFBFC;border-left:2px solid #FBD8AE;border-radius:0 6px 6px 0;}\n'      + '.keep-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:1px solid #E5E7EB;border-radius:6px;background:#fff;font-size:12.5px;color:#4B5563;}\n'
       + '.ra-h{font-size:12.5px;font-weight:600;color:#4B5563;margin:0 0 8px;}.ra-h b{color:#D97706;margin-right:5px;}\n'
-      + '.advice{margin-top:12px;background:#FFFBF6;border:1px solid #FBD8AE;border-radius:8px;padding:10px 12px 11px;}\n'
       + '.adv-hd{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#D97706;margin-bottom:6px;}\n'
       + '.adv-list{margin:0;padding:0;list-style:none;}.adv-list li{padding-left:12px;font-size:12.5px;color:#6B7280;line-height:1.95;}.adv-list b{color:#D97706;}\n'
       + '</style>\n</head>\n<body>\n'
@@ -2055,8 +1831,10 @@ aiMount('flowAdvice');
   renderHeat();
   renderFunnel();
   renderMini();
-  const __dr = defaultRange();
-  document.getElementById('cfFrom').value = __dr[0]; document.getElementById('cfTo').value = __dr[1];
+  function bindFnSeg(){ renderBucketSeg('fnSeg', fnDays, d => { fnDays = d; bindFnSeg(); renderFunnel(); toastLike('阶段转化漏斗：' + bucketLabel(d)); }); }
+  function bindRcSeg(){ renderBucketSeg('rcSeg', rcDays, d => { rcDays = d; bindRcSeg(); renderMini(); toastLike('召回漏斗：' + bucketLabel(d)); }); }
+  function bindCfSeg(){ renderBucketSeg('cfSeg', cfDays, d => { cfDays = d; bindCfSeg(); renderContrib(); toastLike('消费贡献：' + bucketLabel(d)); }); }
+  bindFnSeg(); bindRcSeg(); bindCfSeg();
   renderContrib();
   renderStay();
   renderFlowSeg();
@@ -2542,11 +2320,13 @@ aiMount('flowAdvice');
 <!-- C2_MARKS_BEGIN 2.0 改动点虚线标示（原型展示用，勿手改） -->
 <script>
 window.CHG_MARKS = [
-  {
-    "sel": ".ai-hd",
-    "label": "改动 · 模型口径",
-    "tip": "改前：卡片头徽标「✦ AI 生成」，说明「内容由 AI 生成，仅供参考」；默认闸门态，需逐块点【AI 分析】才出结论\n改后：徽标「晓柚大模型计算结果」，说明「内容由晓柚大模型计算生成，仅供参考」；默认按已生成态直接展示结论，仍保留【重新生成】"
-  }
+  { "sel": "#regionCbb", "label": "改动 · 大区潜客口径", "tip": "改前：未说明潜客与大区的映射关系\n改后：选中单个大区时提示「潜客按线索归属门店映射区域；未绑定门店的潜客仅在全部大区中统计」" },
+  { "sel": "#heatCap", "label": "改动 · 留存热力图", "tip": "改前：9 个阶段全列，未明确留存定义\n改后：仅保留 6 个核心阶段（新注册 → 高价值）；留存率 = 期初处于该阶段的会员中，第 N 月仍处于该阶段或更高阶段的比例" },
+  { "sel": "#fnSeg", "label": "改动 · 固定统计桶", "tip": "改前：自定义日期区间（易造成全表扫描）\n改后：统一为 5 档固定统计桶（近 7/30/90/180/365 天，默认近 90 天）；阶段转化漏斗按「向上穿透累计口径」计算" },
+  { "sel": "#rcSeg", "label": "改动 · 召回漏斗与留存规则", "tip": "改前：含近 90 天消费次数配置；自然月数 1~12\n改后：移除消费次数项，仅保留自然月数 2~6（租户级 T+1 生效）；新增「未触达自然回流 N 人」提示" },
+  { "sel": "#stayTbl", "label": "改动 · 停留时长", "tip": "改前：含「超期未流转」列\n改后：移除「超期未流转」列及其口径说明（阶段无目标停留上限）" },
+  { "sel": "#cfSeg", "label": "改动 · 消费贡献", "tip": "改前：含潜客 / 新注册（新注册 rate90=68.5 为 bug）；自定义日期\n改后：排除潜客与新注册；固定 5 档统计桶；明确「按会员当前归属阶段归集订单贡献」" },
+  { "sel": "#raTimeTbl", "label": "改动 · 召回触达分析", "tip": "改前：成本仅含触达费用\n改后：仅统计可追踪自动化触达；单人召回成本 =（短信费用 + 券核销成本）÷ 召回人数；30 天为成熟期，未成熟数据置灰" }
 ];
 </script>
 <script src="chg-marks.js"></script>
@@ -2555,237 +2335,81 @@ window.CHG_MARKS = [
 <style>
 .pd-fab{position:fixed;right:22px;bottom:22px;z-index:12900;height:38px;padding:0 14px 0 12px;
   display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E6E8EC;border-radius:19px;
-  box-shadow:0 6px 18px rgba(17,24,39,.14);cursor:pointer;transition:all .18s;user-select:none;
+  box-shadow:0 6px 18px rgba(17,24,39,.14);cursor:pointer;font-size:12.5px;color:#374151;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif}
+.pd-fab:hover{border-color:#FD9026;color:#D97706}
+.pd-mask{position:fixed;inset:0;background:rgba(17,24,39,.35);z-index:13000;display:none}
+.pd-mask.on{display:block}
+.pd-panel{position:fixed;top:0;right:0;bottom:0;width:540px;max-width:94vw;background:#fff;z-index:13001;
+  display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s;
   font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
-  font-size:12.5px;line-height:1;color:#4B5563}
-.pd-fab:hover{border-color:#FD9026;color:#B45309;box-shadow:0 6px 20px rgba(253,144,38,.22)}
-.pd-fab i{width:7px;height:7px;border-radius:50%;background:#FD9026;display:block;box-shadow:0 0 0 3px rgba(253,144,38,.14)}
-.pd-fab .ct{font-size:10.5px;color:#B45309;background:#FFF4E5;border:1px solid #F8C988;border-radius:9px;
-  padding:1px 5px;line-height:1;margin-left:1px}
-.pd-fab.on{border-color:#FD9026;background:#FFF9F3}
-.pd-fab{cursor:grab;touch-action:none;transition:border-color .18s,color .18s,box-shadow .18s,background .18s}
-.pd-fab.dragging{cursor:grabbing;transition:none;box-shadow:0 8px 22px rgba(17,24,39,.22)}
-.pd-mask{position:fixed;inset:0;background:rgba(17,24,39,.26);z-index:12990;opacity:0;pointer-events:none;
-  transition:opacity .22s}
-.pd-mask.on{opacity:1;pointer-events:auto}
-.pd-dw{position:fixed;top:0;right:0;bottom:0;width:452px;max-width:94vw;background:#fff;z-index:13000;
-  border-radius:12px 0 0 12px;box-shadow:-10px 0 36px rgba(17,24,39,.16);transform:translateX(102%);
-  transition:transform .26s cubic-bezier(.32,.72,.28,1);display:flex;flex-direction:column;
-  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Noto Sans SC',sans-serif;
-  font-size:13px;line-height:1.65;color:#1F2937;text-align:left}
-.pd-dw.on{transform:none}
-.pd-hd{padding:17px 20px 13px;border-bottom:1px solid #F0F1F3;display:flex;align-items:flex-start;gap:10px}
-.pd-h1{font-size:15px;font-weight:600;letter-spacing:.2px}
-.pd-sub{margin-top:4px;font-size:11.5px;color:#9CA3AF}
-.pd-x{margin-left:auto;flex:none;width:28px;height:28px;border:0;background:#F5F6F8;border-radius:7px;
-  color:#6B7280;cursor:pointer;font-size:13px;line-height:1;font-family:inherit}
-.pd-x:hover{background:#EDEFF2;color:#1F2937}
-.pd-tabs{display:flex;gap:24px;padding:0 20px;border-bottom:1px solid #F0F1F3;flex:none}
-.pd-tab{position:relative;border:0;background:0;padding:11px 0;font-size:13px;color:#6B7280;cursor:pointer;
-  display:flex;align-items:center;gap:6px;font-family:inherit}
-.pd-tab.on{color:#B45309;font-weight:600}
-.pd-tab.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#FD9026;border-radius:2px}
-.pd-tab .c{font-size:11px;color:#9CA3AF;background:#F5F6F8;border-radius:8px;padding:0 5px;line-height:15px}
-.pd-tab.on .c{color:#B45309;background:#FFF4E5}
-.pd-bd{flex:1;overflow-y:auto;padding:14px 20px 24px;overscroll-behavior:contain}
-.pd-bd::-webkit-scrollbar{width:6px}
-.pd-bd::-webkit-scrollbar-thumb{background:#E3E5E8;border-radius:3px}
-.pd-tip{font-size:11.5px;color:#9CA3AF;line-height:1.7;margin-bottom:10px}
-.pd-r{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed #F2F3F5;align-items:flex-start}
-.pd-r:last-child{border-bottom:0;padding-bottom:2px}
-.pd-no{flex:none;width:28px;text-align:right;font-family:ui-monospace,Menlo,monospace;
-  font-size:11.5px;line-height:1.85;color:#C3C7CE}
-.pd-rt{font-size:12.5px;color:#374151;line-height:1.75}
-.pdk{display:inline-block;font-size:10.5px;line-height:16px;padding:0 6px;border-radius:3px;
-  margin-right:6px;vertical-align:1px;white-space:nowrap;font-weight:400}
-.pdk-add{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
-.pdk-opt{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
-.pdk-later{background:#F3F4F6;color:#6B7280;border:1px solid #E5E7EB}
-.pdk-ui{background:#EFF6FF;color:#1D4ED8;border:1px solid #CFE0FB}
-.pdk-rule{background:#FFF4E5;color:#B45309;border:1px solid #F8C988}
-.pdk-fix{background:#FEF2F2;color:#B91C1C;border:1px solid #FBD5D5}
-.pdk-doc{background:#F0FDF4;color:#15803D;border:1px solid #BBF7D0}
-.pdk-data{background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE}
-.pd-v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 9px}
-.pd-v:first-child{margin-top:2px}
-.pd-v .v{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:600;color:#B45309;
-  background:#FFF4E5;padding:4px 7px;border-radius:5px;line-height:1}
-.pd-v .d{font-size:11px;color:#9CA3AF;font-family:ui-monospace,Menlo,monospace}
-.pd-v .t{font-size:12px;color:#4B5563;font-weight:600;width:100%;line-height:1.6}
-.pd-c{background:#FAFBFC;border:1px solid #F0F1F3;border-radius:8px;padding:11px 12px;margin-bottom:9px}
-.pd-co{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;margin-bottom:7px;
-  display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
-.pd-l{display:flex;gap:7px;font-size:12px;line-height:1.72;color:#4B5563;margin-top:3px}
-.pd-l b{flex:none;width:36px;color:#9CA3AF;font-weight:400}
-.pd-l.af{color:#166534}
-.pd-l.af b{color:#15803D}
-.pd-l.wh{color:#6B7280}
-.pd-ft{display:flex;gap:9px;padding:12px 20px;border-top:1px solid #F0F1F3;background:#FCFCFD;flex:none}
-.pd-ft a{flex:1;text-align:center;font-size:12px;color:#B45309;background:#fff;border:1px solid #F1E4D6;
-  border-radius:6px;padding:7px 0;text-decoration:none}
-.pd-ft a:hover{border-color:#FD9026;background:#FFF9F3}
-.pd-empty{font-size:12.5px;color:#9CA3AF;padding:34px 0;text-align:center}
-.pd-g{border:1px solid #F0F1F3;border-radius:8px;padding:10px 12px;margin-bottom:9px;background:#fff}
-.pd-gt{font-size:12.5px;font-weight:600;color:#1F2937;line-height:1.6;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}
-.pd-gs{font-size:11.5px;color:#9CA3AF;line-height:1.6;margin-top:3px}
-.pd-gl{margin:7px 0 0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
-.pd-gl li{margin-bottom:3px}
-.pd-gtest{margin-top:8px;padding:6px 8px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;font-size:11.5px;color:#166534;line-height:1.65}
-.pd-gtest b{color:#15803D;margin-right:4px}
-.pd-spec{margin-top:9px;border-top:1px dashed #F1E4D6;padding-top:9px}
-.pd-spech{font-size:11.5px;font-weight:600;color:#B45309;line-height:1.5;margin-bottom:7px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
-.pd-spech span{font-weight:400;font-size:10.5px;color:#9CA3AF}
-.pd-sp{margin-bottom:9px}
-.pd-sp:last-child{margin-bottom:0}
-.pd-sph{font-size:12px;font-weight:600;color:#374151;line-height:1.55;margin-bottom:3px;padding-left:7px;border-left:2px solid #FD9026}
-.pd-spl{margin:0;padding-left:16px;font-size:12px;color:#374151;line-height:1.72}
-.pd-spl li{margin-bottom:3px}
-@media (max-width:760px){.pd-fab{right:14px;bottom:14px}}
+  box-shadow:-8px 0 28px rgba(17,24,39,.14)}
+.pd-panel.on{transform:translateX(0)}
+.pd-hd{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid #ECEEF2}
+.pd-hd .t{font-size:15px;font-weight:700;color:#111827}
+.pd-hd .sp{flex:1}
+.pd-hd .x{cursor:pointer;font-size:18px;color:#9CA3AF;padding:2px 6px}
+.pd-tabs{display:flex;gap:4px;padding:10px 18px 0;border-bottom:1px solid #ECEEF2}
+.pd-tabs button{border:none;background:none;padding:8px 12px;font-size:13px;color:#6B7280;cursor:pointer;border-bottom:2px solid transparent}
+.pd-tabs button.on{color:#D97706;font-weight:600;border-bottom-color:#FD9026}
+.pd-bd{flex:1;overflow:auto;padding:14px 18px;font-size:13px;color:#374151;line-height:1.65}
+.pd-it{padding:10px 12px;border:1px solid #ECEEF2;border-radius:8px;margin-bottom:8px;background:#FAFAFB}
+.pd-it b{color:#D97706}
+.pd-ft{padding:10px 18px;border-top:1px solid #ECEEF2;display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+.pd-ft a{color:#D97706;text-decoration:none} .pd-ft a:hover{text-decoration:underline}
 </style>
-<div class="pd-fab" id="pdFab" role="button" tabindex="0" aria-label="打开产品说明"><i></i><span>产品说明</span><span class="ct" id="pdFabCt">0</span></div>
-<div class="pd-mask" id="pdMask"></div>
-<aside class="pd-dw" id="pdDw" role="dialog" aria-modal="false" aria-label="产品说明与页面改动">
-  <div class="pd-hd">
-    <div><div class="pd-h1">产品说明</div><div class="pd-sub" id="pdSub"></div></div>
-    <button class="pd-x" id="pdX" aria-label="关闭">&#10005;</button>
-  </div>
+<button class="pd-fab" id="pdFab" type="button" onclick="pdOpen()">📘 产品说明</button>
+<div class="pd-mask" id="pdMask" onclick="pdClose()"></div>
+<div class="pd-panel" id="pdPanel">
+  <div class="pd-hd"><span class="t" id="pdTitle">产品说明</span><span class="sp"></span><span class="x" onclick="pdClose()">×</span></div>
   <div class="pd-tabs">
-    <button class="pd-tab on" data-t="rule">本页规则<span class="c" id="pdC1">0</span></button>
-    <button class="pd-tab" data-t="pchg">本页改动<span class="c" id="pdC3">0</span></button>
-    <button class="pd-tab" data-t="chg">页面改动<span class="c" id="pdC2">0</span></button>
+    <button type="button" class="on" data-t="r" onclick="pdTab('r')">本页规则</button>
+    <button type="button" data-t="m" onclick="pdTab('m')">本页改动</button>
+    <button type="button" data-t="c" onclick="pdTab('c')">改动台账</button>
   </div>
-  <div class="pd-bd" id="pdBd"></div>
+  <div class="pd-bd" id="pdBody"></div>
   <div class="pd-ft">
-    <a href="docs/rules.html" target="_blank" rel="noopener">完整规则清单 208 条</a>
-    <a href="docs/changes.html" target="_blank" rel="noopener">完整变更台账</a>
+    <a href="docs/spec.html" target="_blank">完整研发规格书（00~05）↗</a>
+    <a href="docs/rules.html" target="_blank">规则台账（109 条）↗</a>
+    <a href="docs/changes.html" target="_blank">改动台账 ↗</a>
   </div>
-</aside>
+</div>
 <script>
-var PD = {"n":"全景看板","r":[["9","later","AI 分析功能本期不开发（列为二期），交互逻辑与文案保留为设计基线"],["14","add","全景看板共 8 个板块，不含「待召回预警与召回效果」"],["15","add","召回触达分析的指标名为「触达耗时」（距进入待召回 → 首次触达）"],["22","add","全景看板留存热力图默认展示近 12 个月（M0~M11），日期选择器同步默认该区间"],["28","add","召回触达分析只展示「① 触达耗时效果」一张表，结论与系统优化建议为触达时效口径"],["53","add","阶段人数三页同源：会员旅程主页 / 全景看板 / 会员列表为同一套数据（合计 93,949），占比同步重算"],["73","add","全景看板右上角【板块配置】：8 个板块可逐个勾选展示或隐藏（至少保留 1 个），配置记在当前账号；隐藏板块不参与渲染与导出，两列区块只剩一个板块时单列铺满"],["74","add","全景看板每个板块标题行有【放大展示】：放大到最大 1320px × 90vh 浮层（标题行吸附、内容自适应），再点按钮 / Esc / 点遮罩收起，同时只放大一个"],["75","add","板块配置可调整展示顺序：按住条目上下拖动，列表顺序即看板展示顺序；两列板块相邻时仍并排、落单时独占整行；顺序与显隐一并保存，导出顺序与页面一致"],["80","add","板块配置弹窗为单列列表：每行「序号 + 勾选框 + 板块名」，顺序只支持按住条目拖动"],["81","add","两个漏斗的层级配色：阶段转化漏斗 7 档递进（#D95C08 → #FEE3C8）纯色填充 + 白描边；召回漏斗 5 档橙底（#E06B1C → #FCEBDD）并按底色深浅切换文字色"],["82","add","6 个统计板块有「口径说明」折叠：默认收起只显示结论行，点【口径说明 · 展开】查看完整口径；导出报告一律明文展示口径"],["83","add","阶段转化漏斗 / 召回漏斗 / 会员消费贡献分析的开始与结束日期可点选日历：只能选今天及之前的日期，结束日期不能早于开始日期，选完立即按区间重算"],["195","opt","页面改动点直接标示（全站 2.0）：2.0 涉及的全部 12 个原型页面的改动区域用橙色虚线框圈出，悬停显示「改前 → 改后」说明；页面面包屑条右侧（无面包屑页面左下角）附图例「橙色虚线框为本页 2.0 改动点 · 悬停查看改前 → 改后」；覆盖页面与区域见第 197 条；动态渲染内容自动补标，标示仅视觉展示，不改变原有交互与数据"],["197","opt","2.0 全站改动点虚线标示覆盖范围（12 页）：①画布管理列表：筛选画布名称 / 工具条去目标管理 / 画布名称去图标 / 触发事件列 / 创建时间精确到秒 / 新增开始时间列 / 结束时间可排序 / 触达数无数据展示 0 / 营销活动目标列文字色 / 操作列（不可用暂停启用默认隐藏、未开始与进行中可编辑、未开始去总览数据并新增删除）；②画布模板：系统模板与自定义模板页签、来源角标、新建自定义模板入口、自定义模板编辑/删除、触发事件筛选、自定义模板弹窗（仅保留 4 项、去除活动效果与触发事件字段 / 画布要求校验面板 / 两处说明、营销目标同新建画布、条件总数达上限置灰分类）；③数据分析：默认自动执行一次分析、商品分析页签修复、AI 卡片头；④单画布分析：会员跟进价值分布去两处说明、成交商品 Top 10 排名列、AI 卡片头；⑤画布编辑器：条件判断会员状态类型与高于/低于比较方式、标签筛选节点、未开始与进行中可编辑及编辑记录、只读页空白条修复；⑥新建画布：条件总数达上限置灰分类、智能推荐匹配自定义模板并标识来源、创建时间带秒；⑦画布会员列表：分层标题说明与算法入口去除、会员信息逗号分隔多值搜索；⑧节点总览 / 投产分析 / 全景看板 / 生命周期主页：AI 分析卡片头；⑨商品编辑页：商品波段字段（两级联动）与波段配置弹窗（年份 2000–2099 搜索下拉）沿用原标示。统一为橙色虚线框（outline 不占布局）+ 悬停「改前 → 改后」+ 页面图例；角标文字与详细改前/改后可在页面悬停或产品说明抽屉查看"],["200","opt","产品说明抽屉新增「本页改动」页签（位于「本页规则」与「页面改动」之间）：只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）——按变动区域分组列出区域名称、位置（页面区块 / 选择器）、改后逻辑要点与测试要点；未纳入 2.0 变动范围的页面显示空态提示；数据源 docs/_page_changes.json，随 _build_page_docs.py 重建注入各页 PD 数据（m 字段），页签计数为变动范围组数；变动组可附「完整逻辑说明」小节（spec，见第 206 条），供开发按完整逻辑重建"],["207","opt","原型展示层修复（仅原型/展示层，不改业务口径与数据）：①数据分析页「目标分析 / 商品分析」页签条固定位于「分析范围」卡片下方、「未来营销建议 / 商品结论与选品建议」之前（与线上位置一致）——板块配置重排后把页签条 #anTabs 与未分析占位 #anWait 复位到第一个带 data-tab 的板块之前，不再被挤到页面最底部；②页面内 2.0 改动角标若位于 overflow 容器内且顶部被裁，自动给该容器补顶部空间（.c2-ovtop：padding-top 14px + margin-top -14px 抵消布局位移）让角标完整可见；单画布分析透视表外增加 .pa-pivot-wrap 包裹层，改动角标改挂包裹层，不再被 .pa-pivot 的 overflow:auto 裁剪；覆盖：数据分析页热力表角标、列表页表头 8 个角标、单画布分析「成交商品 Top 10」表头角标，全站 19 页扫描 0 裁剪"]],"m":[["AI 分析卡片头统一","会员生命周期全景看板 · 各 AI 分析区块卡片头（.ai-hd）",["AI 分析区块默认按已生成态直接渲染结论（不出现空白 / 待生成）；卡片头徽标改为「晓柚大模型计算结果」，说明改为「内容由晓柚大模型计算生成，仅供参考」；生成时间、右上角【重新生成】与单行排布保持不变。","点【重新生成】仍走「AI 正在分析… → 已生成」完整流程，完成后恢复已生成态。"],"卡片头徽标 / 说明为新口径且单行不折行；重新生成流程完整。",[]]],"c":[{"v":"2.0.27","dt":"2026-12-18","t":"进行中画布可改除开始时间外全部内容并支持返回上一级配置；商品波段确认式编辑与删除二次确认；产品说明新增「本页改动」页签","it":[["ui","界面","产品说明抽屉 · 新增「本页改动」页签（本页变动范围 + 改后详细逻辑）","右下角【产品说明】抽屉只有「本页规则」与「页面改动」两个页签：本页规则是规则条文，页面改动是逐轮台账（改前 / 改后 / 为什么），开发与测试需跨多个轮次自行拼出本页最终逻辑；","页签顺序改为「本页规则 / 本页改动 / 页面改动」：新增「本页改动」页签按变动区域分组只展示本页 2.0 产生的变动范围（区域名称 + 位置）与变动后的详细逻辑要点 + 测试要点（供开发对照实现、测试编写用例）；未纳入 2.0 变动的页面显示空态；数据源 docs/_page_changes.json（12 页 34 组），随 _build_page_docs.py 注入 PD.m 字段；","开发与测试需要一页看清「本页改到哪些区域、改完后的完整逻辑是什么、怎么验」，逐轮台账不利于直接对照实现与写用例"]]},{"v":"2.0.26","dt":"2026-12-18","t":"全站 2.0 改动点原型内虚线标示（覆盖 12 个 2.0 涉及页面）","it":[["ui","界面","原型全站 · 2.0 改动点页面内虚线标示（覆盖 12 个页面）","仅 r2.0.24 的商品编辑页（商品波段字段 / 波段配置弹窗）与营销画布商品分析页（上新波段筛选）有橙色虚线框；其余 2.0 涉及的 10 个页面（画布列表 / 模板 / 单画布分析 / 编辑器 / 新建画布 / 会员列表 / 节点总览 / 投产分析 / 全景看板 / 生命周期主页）页面内看不到改动点，只能回翻 docs/changes.html 或右下角【产品说明】抽屉","2.0 涉及的全部 12 个原型页面统一在对应改动区域加橙色虚线框（outline 不占布局）+ 悬停显示「改前 → 改后」说明，页面面包屑条右侧（无面包屑页面左下角）附图例「橙色虚线框为本页 2.0 改动点 · 悬停查看改前 → 改后」；动态渲染内容（列表行 / 模板卡片 / AI 卡片 / 条件配置 / 弹窗）自动补标。覆盖：①画布列表：筛选仅按画布名称、工具条去【目标管理】、画布名称去图标、触发事件列主次、创建时间精确到秒、新增开始时间列、结束时间可排序、触达数无数据展示 0、营销活动目标列文字色、操作列（不可用暂停/启用隐藏、未开始/进行中可编辑、未开始去总览数据并新增删除）；②画布模板：系统/自定义模板页签、来源角标与自定义操作、【+ 新建自定义模板】、触发事件筛选、自定义模板弹窗（仅保留 4 项 / 已去除活动效果·触发事件字段·画布要求校验面板与两处说明 / 营销目标同新建画布 / 条件总数达上限置灰分类）；③数据分析：分析范围默认自动执行一次分析、商品分析页签修复、全部 AI 卡片头；④单画布分析：会员跟进价值分布去两处说明、成交商品 Top 10 新增排名列、AI 卡片头；⑤画布编辑器：条件判断新增会员状态类型与高于/低于比较方式、流程控制新增标签筛选节点、未开始/进行中可编辑与编辑记录、只读页左侧留白修复；⑥新建画布：条件总数达上限置灰分类卡片、智能推荐匹配自定义模板并标识来源、写入创建时间带秒；⑦画布会员列表：分层标题说明与算法入口去除、会员信息逗号分隔多值搜索；⑧节点总览 / 投产分析 / 全景看板 / 生命周期主页：AI 分析卡片头统一为「晓柚大模型计算结果」并默认展示；⑨商品编辑页：商品波段字段（两级联动）与波段配置弹窗（年份搜索下拉 2000–2099）保持原标示","评审与开发对照任意 2.0 页面时，都能直接看到该页 2.0 改过哪些区域、改前与改后分别是什么，不必回翻台账或产品说明抽屉；沿用 r2.0.24 的橙色虚线框/悬停说明机制并扩展到全部 2.0 涉及页面，仅在页面视觉层标示，不改原有交互与数据"]]},{"v":"2.0.6","dt":"2026-12-16","t":"AI 分析卡片头：徽标与免责文案去「AI 生成」改「晓柚大模型计算结果」","it":[["ui","界面","全站 13 个 AI 分析区块 · 卡片头徽标与说明","卡片头徽标「✦ AI 生成」，紧随其后的说明「内容由 AI 生成，仅供参考」","徽标改为「晓柚大模型计算结果」，说明改为「内容由晓柚大模型计算生成，仅供参考」；生成时间、右上角【重新生成】与卡片头单行排布保持不变（1600 宽实测单行不折行）","对外口径统一为「晓柚大模型」的表述，不再用泛化的 AI 生成字样；卡片头结构、徽标样式（橙色药丸）与位置不变，仅替换文案"]]},{"v":"2.0.2","dt":"2026-12-14","t":"触发事件展示主次调整 + 二期 AI 分析接入展示","it":[["ui","界面","全站 13 个 AI 分析区块（6 页）","默认是闸门态：虚线浅橙底 + 「点击『AI 分析』…（将消耗 token）」+【AI 分析】按钮，需逐块点击才出结论","默认按已生成态直接渲染结论：卡片头「✦ AI 生成 + 生成时间 + 内容由 AI 生成，仅供参考」，右上角保留【重新生成】；点重新生成仍走「AI 正在分析…→ 已生成」完整流程","二期涉及的 AI 分析要接入展示，评审/客户打开就能看到结论与建议，不必逐块点一遍；正式产品仍按需生成，避免打开页面即产生模型调用成本"]]},{"v":"2.0.0","dt":"2026-12-03","t":"2.0 基线建立","it":[["ui","界面","原型站 18 页（会员旅程 4 页 + 营销画布 11 页 + 会员标签 / 订单 / 销售线索 3 页）","页面右下角挂「规则速查」悬浮按钮与 171 条规则面板；底部有「原型工具」浮窗（可隐藏二期内容）；部分分析区块列为二期","三类元素全部移除，页面只剩界面本身；二期功能区块保留，不再加开发阶段标注（2.0.3 起以每页右下角【产品说明】只读抽屉替代，见 2.0.3）","2.0 的原型是「系统现状 + 待迭代界面」的干净基线，说明性内容外移到文档，避免把 1.0 的改造痕迹带进新一轮设计"]]}]};
 (function(){
-  var d = PD, dw = document.getElementById('pdDw'), mk = document.getElementById('pdMask'),
-      bd = document.getElementById('pdBd'), fab = document.getElementById('pdFab');
-  var KM = {add:'新增', opt:'优化', later:'待定'};
-  var TM = {ui:'界面', rule:'规则', fix:'修复', doc:'文档', data:'数据'};
-  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  var nChg = d.c.reduce(function(a, x){ return a + x.it.length; }, 0);
-  document.getElementById('pdSub').textContent = d.n + ' · 2.0 基线 2026-12-03';
-  document.getElementById('pdC1').textContent = d.r.length;
-  document.getElementById('pdC2').textContent = nChg;
-  document.getElementById('pdC3').textContent = d.m.length;
-  document.getElementById('pdFabCt').textContent = d.r.length ? d.r.length : nChg;
-
-  function renderRules(){
-    if(!d.r.length){ return '<div class="pd-empty">本页未单独挂规则条目。<br>可切到「本页改动」看本页 2.0 的变动范围与改后逻辑，<br>或到完整规则清单按关键词检索。</div>'; }
-    var h = '<div class="pd-tip">编号与《现行规则清单》一致，只列与本页相关的条目。</div>';
-    d.r.forEach(function(x){
-      h += '<div class="pd-r"><span class="pd-no">' + x[0] + '</span><div class="pd-rt">'
-         + '<span class="pdk pdk-' + x[1] + '">' + (KM[x[1]] || x[1]) + '</span>' + esc(x[2]) + '</div></div>';
-    });
-    return h;
-  }
-  function renderPchg(){
-    if(!d.m || !d.m.length){ return '<div class="pd-empty">本页 2.0 暂无变动逻辑（未纳入 2.0 变动范围）。<br>可切到「页面改动」查看其它轮次记录。</div>'; }
-    var h = '<div class="pd-tip">只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）。</div>';
-    d.m.forEach(function(g, gi){
-      h += '<div class="pd-g"><div class="pd-gt"><span class="pdk pdk-opt">范围 ' + (gi + 1) + '</span>' + esc(g[0]) + '</div>';
-      if(g[1]) h += '<div class="pd-gs">位置：' + esc(g[1]) + '</div>';
-      h += '<ul class="pd-gl">' + (g[2] || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-      if(g[4] && g[4].length){
-        h += '<div class="pd-spec"><div class="pd-spech">完整逻辑说明<span>供开发按此重新开发（数据口径 / 公式与阈值 / 展示与交互 / 边界处理）</span></div>';
-        g[4].forEach(function(sec){
-          h += '<div class="pd-sp"><div class="pd-sph">' + esc(sec.h) + '</div><ul class="pd-spl">'
-             + (sec.items || []).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
-        });
-        h += '</div>';
-      }
-      if(g[3]) h += '<div class="pd-gtest"><b>测试要点</b>' + esc(g[3]) + '</div>';
-      h += '</div>';
-    });
-    return h;
-  }
-  function renderChg(){
-    if(!d.c.length){ return '<div class="pd-empty">本页在 2.0 暂无改动记录。</div>'; }
-    var h = '<div class="pd-tip">只列改动落点在本页的条目，按轮次倒序。</div>';
-    d.c.forEach(function(r){
-      h += '<div class="pd-v"><span class="v">v' + r.v + '</span><span class="d">' + r.dt + '</span>'
-         + '<span class="t">' + esc(r.t) + '</span></div>';
-      r.it.forEach(function(it){
-        h += '<div class="pd-c"><div class="pd-co"><span class="pdk pdk-' + it[0] + '">' + (TM[it[0]] || it[1]) + '</span>'
-           + esc(it[2]) + '</div>'
-           + '<div class="pd-l"><b>改前</b><span>' + esc(it[3]) + '</span></div>'
-           + '<div class="pd-l af"><b>改后</b><span>' + esc(it[4]) + '</span></div>'
-           + '<div class="pd-l wh"><b>为什么</b><span>' + esc(it[5]) + '</span></div></div>';
-      });
-    });
-    return h;
-  }
-  var cur = 'rule';
-  function paint(){
-    bd.innerHTML = cur === 'rule' ? renderRules() : (cur === 'pchg' ? renderPchg() : renderChg());
-    bd.scrollTop = 0;
-    Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
-      b.classList.toggle('on', b.dataset.t === cur);
-    });
-  }
-  function open(t){
-    if(t) cur = t;
-    paint(); dw.classList.add('on'); mk.classList.add('on'); fab.classList.add('on');
-  }
-  function close(){ dw.classList.remove('on'); mk.classList.remove('on'); fab.classList.remove('on'); }
-  /* 胶囊可拖动：按住拖到任意位置（自动吸边留 6px），位置记在 localStorage，各页沿用；轻点仍是打开说明 */
-  var fabMoved = false;
-  (function(){
-    var KEY = 'pdFabPos_v1', dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
-    function place(x, y){
-      var w = fab.offsetWidth, h = fab.offsetHeight;
-      x = Math.max(6, Math.min(x, window.innerWidth - w - 6));
-      y = Math.max(6, Math.min(y, window.innerHeight - h - 6));
-      fab.style.left = x + 'px'; fab.style.top = y + 'px';
-      fab.style.right = 'auto'; fab.style.bottom = 'auto';
+  var PD = {"n":"全景看板（8 板块）","r":[["230","change","阶段 Key 全模块统一为 potential / newreg / first / active / repeat / loyal / vip / dormant / lost；移除主页 RULES_KEY 与编辑页 RULES_TO_OPS_KEY 映射。"],["240","change","取消全景看板 3 处自定义日期选择器和流转 3 档选择，统一收敛为 5 档固定统计桶（近 7 / 30 / 90 / 180 / 365 天，默认近 90 天），保护数据库性能。"],["241","change","大区单选时提示「潜客按线索归属门店映射区域；未绑定门店的潜客仅在全部大区中统计」。留存热力图仅保留 6 个核心阶段（新注册 → 高价值），留存率 = 期初该阶段会员在第 N 月仍处于该阶段或更高阶段的比例。阶段转化漏斗明确「向上穿透累计口径」。"],["242","change","召回漏斗新增「未触达自然回流 N 人（不计入触达召回）」提示；稳定留存规则弹窗移除「近 90 天消费次数」，自然月数限 2~6，明确租户级配置、次日 00:00~05:00 T+1 生效。"],["243","change","停留时长分布移除「超期未流转」列及口径说明。消费贡献分析排除潜客与新注册（修复 new rate90=68.5 bug），明确「按会员当前归属阶段归集订单贡献」。召回触达分析明确仅统计可追踪自动化触达、单人召回成本 =（短信费用 + 券核销成本）÷ 召回人数、触达后 30 天为成熟期。"],["245","later","AI / 大模型分析与建议（主页 opsInsight、看板 7 个板块建议卡片、AI token 闸门与模型接口）已从二期（2.0）全部移除，规划至 3.0。"],["14","add","全景看板共 8 个板块，不含「待召回预警与召回效果」"],["15","add","召回触达分析的指标名为「触达耗时」（距进入待召回 → 首次触达）"],["22","add","全景看板留存热力图默认展示近 12 个月（M0~M11），日期选择器同步默认该区间"],["28","add","召回触达分析只展示「① 触达耗时效果」一张表，结论与系统优化建议为触达时效口径"],["53","add","阶段人数三页同源：会员旅程主页 / 全景看板 / 会员列表为同一套数据（合计 93,949），占比同步重算"],["73","add","全景看板右上角【板块配置】：8 个板块可逐个勾选展示或隐藏（至少保留 1 个），配置记在当前账号；隐藏板块不参与渲染与导出，两列区块只剩一个板块时单列铺满"],["74","add","全景看板每个板块标题行有【放大展示】：放大到最大 1320px × 90vh 浮层（标题行吸附、内容自适应），再点按钮 / Esc / 点遮罩收起，同时只放大一个"],["75","add","板块配置可调整展示顺序：按住条目上下拖动，列表顺序即看板展示顺序；两列板块相邻时仍并排、落单时独占整行；顺序与显隐一并保存，导出顺序与页面一致"],["80","add","板块配置弹窗为单列列表：每行「序号 + 勾选框 + 板块名」，顺序只支持按住条目拖动"],["81","add","两个漏斗的层级配色：阶段转化漏斗 7 档递进（#D95C08 → #FEE3C8）纯色填充 + 白描边；召回漏斗 5 档橙底（#E06B1C → #FCEBDD）并按底色深浅切换文字色"],["82","add","6 个统计板块有「口径说明」折叠：默认收起只显示结论行，点【口径说明 · 展开】查看完整口径；导出报告一律明文展示口径"],["83","add","阶段转化漏斗 / 召回漏斗 / 会员消费贡献分析的开始与结束日期可点选日历：只能选今天及之前的日期，结束日期不能早于开始日期，选完立即按区间重算"],["195","opt","页面改动点直接标示（全站 2.0）：2.0 涉及的全部 12 个原型页面的改动区域用橙色虚线框圈出，悬停显示「改前 → 改后」说明；页面面包屑条右侧（无面包屑页面左下角）附图例「橙色虚线框为本页 2.0 改动点 · 悬停查看改前 → 改后」；覆盖页面与区域见第 197 条；动态渲染内容自动补标，标示仅视觉展示，不改变原有交互与数据"],["200","opt","产品说明抽屉新增「本页改动」页签（位于「本页规则」与「页面改动」之间）：只展示本页 2.0 产生的变动范围与变动后的详细逻辑（供开发对照实现、测试编写用例）——按变动区域分组列出区域名称、位置（页面区块 / 选择器）、改后逻辑要点与测试要点；未纳入 2.0 变动范围的页面显示空态提示；数据源 docs/_page_changes.json，随 _build_page_docs.py 重建注入各页 PD 数据（m 字段），页签计数为变动范围组数；变动组可附「完整逻辑说明」小节（spec，见第 206 条），供开发按完整逻辑重建"],["206","opt","产品说明「本页改动」的变动组支持「完整逻辑说明」小节（供开发按此重建）：docs/_page_changes.json 的组新增可选 spec 字段（[{h, items}]），_build_page_docs.py 将 spec 注入 PD.m 第 5 位，由「本页改动」页签在改后要点之后、测试要点之前渲染为带小标题的完整逻辑块（标题 + 分节小标题 + 要点列表）；当前覆盖两组：①单画布分析「商品分析」板块（品类 × 商品波段 刚需分析热力表 / 品类综合 / 属性结构 / 成交商品 Top 10 / 顶部 KPI：板块结构与位置、统计口径、商品波段定义与剔除、行列与单元格、刚需指数 5 指标归一区间与权重公式、六档判定与阈值、7 档色阶、低样本保护、交互与边界）；②数据分析「商品刚需分析」板块（底表与范围、商品波段列维度 ysw / ys / y 与排序、配置迁移、三级表头、行粒度、刚需指数、六档判定、8 种单元格指标与色阶、综合 / 判定 / 合计行、同比、关键数据卡、交互控件、配置默认值与存储、边界）——两组均写明数据来源与范围、字段与取值、公式与归一区间、阈值与分档、展示与交互、边界处理，开发仅凭产品说明即可重建该板块"]],"m":[["2.0 定案：5 档统计桶、口径闭环、去 AI 7 块建议","大区筛选、热力图、转化漏斗、召回漏斗、停留时长、消费贡献、触达分析",["全部 7 块 AI 建议卡片与导出样式已移除（延至 3.0）。","3 处自定义日期与 FLOW_DIMS 统一替换为近 7/30/90/180/365 天固定统计桶。","热力图保留 6 个核心阶段；转化漏斗明确向上穿透累计；召回漏斗新增自然回流提示，留存月数 2~6 且移除消费次数。","移除停留时长「超期未流转」列；消费贡献排除潜客/新注册；触达分析明确 30 天成熟期与成本公式。"],"切换 5 档桶、单选大区看潜客提示、检查留存规则弹窗范围 2~6。"],["AI 分析卡片头统一","会员生命周期全景看板 · 各 AI 分析区块卡片头（.ai-hd）",["AI 分析区块默认按已生成态直接渲染结论（不出现空白 / 待生成）；卡片头徽标改为「晓柚大模型计算结果」，说明改为「内容由晓柚大模型计算生成，仅供参考」；生成时间、右上角【重新生成】与单行排布保持不变。","点【重新生成】仍走「AI 正在分析… → 已生成」完整流程，完成后恢复已生成态。"],"卡片头徽标 / 说明为新口径且单行不折行；重新生成流程完整。"]],"c":[{"v":"v2.0-final","dt":"2026-12-28","t":"会员旅程 2.0 深度评审定案（AI 建议延至 3.0）","it":[["change","Key 统一","全模块阶段 Key","主页 new / churned，编辑页 newreg / lost，双向映射","全模块统一 potential / newreg / first / active / repeat / loyal / vip / dormant / lost","消除跨页与后端接口映射错误"],["later","延至 3.0","AI / 大模型分析建议","主页 opsInsight 与看板 7 块建议卡片","二期全部移除，规划至 3.0","聚焦确定性规则与看板闭环交付"],["change","看板闭环","5 档统计桶与指标口径","3 处自定义日期；9 行热力图；含超期未流转与消费次数配置；new rate90=68.5","统一近 7/30/90/180/365 天 5 档桶；热力图 6 行；移除超期列与 keepTimes（月数 2~6）；新增自然回流提示；修正贡献口径与触达成熟期","防止慢查询并闭环全部计算口径"]]},{"v":"2.0.27","dt":"2026-12-18","t":"进行中画布可改除开始时间外全部内容并支持返回上一级配置；商品波段确认式编辑与删除二次确认；产品说明新增「本页改动」页签","it":[["ui","界面","产品说明抽屉 · 新增「本页改动」页签（本页变动范围 + 改后详细逻辑）","右下角【产品说明】抽屉只有「本页规则」与「页面改动」两个页签：本页规则是规则条文，页面改动是逐轮台账（改前 / 改后 / 为什么），开发与测试需跨多个轮次自行拼出本页最终逻辑；","页签顺序改为「本页规则 / 本页改动 / 页面改动」：新增「本页改动」页签按变动区域分组只展示本页 2.0 产生的变动范围（区域名称 + 位置）与变动后的详细逻辑要点 + 测试要点（供开发对照实现、测试编写用例）；未纳入 2.0 变动的页面显示空态；数据源 docs/_page_changes.json（12 页 34 组），随 _build_page_docs.py 注入 PD.m 字段；","开发与测试需要一页看清「本页改到哪些区域、改完后的完整逻辑是什么、怎么验」，逐轮台账不利于直接对照实现与写用例"]]},{"v":"2.0.26","dt":"2026-12-18","t":"全站 2.0 改动点原型内虚线标示（覆盖 12 个 2.0 涉及页面）","it":[["ui","界面","原型全站 · 2.0 改动点页面内虚线标示（覆盖 12 个页面）","仅 r2.0.24 的商品编辑页（商品波段字段 / 波段配置弹窗）与营销画布商品分析页（上新波段筛选）有橙色虚线框；其余 2.0 涉及的 10 个页面（画布列表 / 模板 / 单画布分析 / 编辑器 / 新建画布 / 会员列表 / 节点总览 / 投产分析 / 全景看板 / 生命周期主页）页面内看不到改动点，只能回翻 docs/changes.html 或右下角【产品说明】抽屉","2.0 涉及的全部 12 个原型页面统一在对应改动区域加橙色虚线框（outline 不占布局）+ 悬停显示「改前 → 改后」说明，页面面包屑条右侧（无面包屑页面左下角）附图例「橙色虚线框为本页 2.0 改动点 · 悬停查看改前 → 改后」；动态渲染内容（列表行 / 模板卡片 / AI 卡片 / 条件配置 / 弹窗）自动补标。覆盖：①画布列表：筛选仅按画布名称、工具条去【目标管理】、画布名称去图标、触发事件列主次、创建时间精确到秒、新增开始时间列、结束时间可排序、触达数无数据展示 0、营销活动目标列文字色、操作列（不可用暂停/启用隐藏、未开始/进行中可编辑、未开始去总览数据并新增删除）；②画布模板：系统/自定义模板页签、来源角标与自定义操作、【+ 新建自定义模板】、触发事件筛选、自定义模板弹窗（仅保留 4 项 / 已去除活动效果·触发事件字段·画布要求校验面板与两处说明 / 营销目标同新建画布 / 条件总数达上限置灰分类）；③数据分析：分析范围默认自动执行一次分析、商品分析页签修复、全部 AI 卡片头；④单画布分析：会员跟进价值分布去两处说明、成交商品 Top 10 新增排名列、AI 卡片头；⑤画布编辑器：条件判断新增会员状态类型与高于/低于比较方式、流程控制新增标签筛选节点、未开始/进行中可编辑与编辑记录、只读页左侧留白修复；⑥新建画布：条件总数达上限置灰分类卡片、智能推荐匹配自定义模板并标识来源、写入创建时间带秒；⑦画布会员列表：分层标题说明与算法入口去除、会员信息逗号分隔多值搜索；⑧节点总览 / 投产分析 / 全景看板 / 生命周期主页：AI 分析卡片头统一为「晓柚大模型计算结果」并默认展示；⑨商品编辑页：商品波段字段（两级联动）与波段配置弹窗（年份搜索下拉 2000–2099）保持原标示","评审与开发对照任意 2.0 页面时，都能直接看到该页 2.0 改过哪些区域、改前与改后分别是什么，不必回翻台账或产品说明抽屉；沿用 r2.0.24 的橙色虚线框/悬停说明机制并扩展到全部 2.0 涉及页面，仅在页面视觉层标示，不改原有交互与数据"]]},{"v":"2.0.6","dt":"2026-12-16","t":"AI 分析卡片头：徽标与免责文案去「AI 生成」改「晓柚大模型计算结果」","it":[["ui","界面","全站 13 个 AI 分析区块 · 卡片头徽标与说明","卡片头徽标「✦ AI 生成」，紧随其后的说明「内容由 AI 生成，仅供参考」","徽标改为「晓柚大模型计算结果」，说明改为「内容由晓柚大模型计算生成，仅供参考」；生成时间、右上角【重新生成】与卡片头单行排布保持不变（1600 宽实测单行不折行）","对外口径统一为「晓柚大模型」的表述，不再用泛化的 AI 生成字样；卡片头结构、徽标样式（橙色药丸）与位置不变，仅替换文案"]]},{"v":"2.0.2","dt":"2026-12-14","t":"触发事件展示主次调整 + 二期 AI 分析接入展示","it":[["ui","界面","全站 13 个 AI 分析区块（6 页）","默认是闸门态：虚线浅橙底 + 「点击『AI 分析』…（将消耗 token）」+【AI 分析】按钮，需逐块点击才出结论","默认按已生成态直接渲染结论：卡片头「✦ AI 生成 + 生成时间 + 内容由 AI 生成，仅供参考」，右上角保留【重新生成】；点重新生成仍走「AI 正在分析…→ 已生成」完整流程","二期涉及的 AI 分析要接入展示，评审/客户打开就能看到结论与建议，不必逐块点一遍；正式产品仍按需生成，避免打开页面即产生模型调用成本"]]},{"v":"2.0.0","dt":"2026-12-03","t":"2.0 基线建立","it":[["ui","界面","原型站 18 页（会员旅程 4 页 + 营销画布 11 页 + 会员标签 / 订单 / 销售线索 3 页）","页面右下角挂「规则速查」悬浮按钮与 171 条规则面板；底部有「原型工具」浮窗（可隐藏二期内容）；部分分析区块列为二期","三类元素全部移除，页面只剩界面本身；二期功能区块保留，不再加开发阶段标注（2.0.3 起以每页右下角【产品说明】只读抽屉替代，见 2.0.3）","2.0 的原型是「系统现状 + 待迭代界面」的干净基线，说明性内容外移到文档，避免把 1.0 的改造痕迹带进新一轮设计"]]}]};
+  var cur = 'r';
+  function esc(s){ return String(s||'').replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+  function render(){
+    document.getElementById('pdTitle').textContent = '产品说明 · ' + PD.n;
+    var el = document.getElementById('pdBody');
+    if(cur === 'r'){
+      el.innerHTML = PD.r.length ? PD.r.map(function(x){
+        return '<div class="pd-it"><b>#'+esc(x[0])+'</b> ['+esc(x[1])+'] '+esc(x[2])+'</div>';
+      }).join('') : '<p style="color:#9CA3AF">暂无本页专属规则</p>';
+    } else if(cur === 'm'){
+      el.innerHTML = PD.m.length ? PD.m.map(function(g){
+        return '<div class="pd-it"><div style="font-weight:700;margin-bottom:4px">'+esc(g[0])+'</div>'
+          + (g[1] ? '<div style="font-size:12px;color:#6B7280;margin-bottom:4px">范围：'+esc(g[1])+'</div>' : '')
+          + (g[2]||[]).map(function(l){ return '<div>• '+esc(l)+'</div>'; }).join('')
+          + (g[3] ? '<div style="font-size:12px;color:#059669;margin-top:4px">验证：'+esc(g[3])+'</div>' : '')
+          + '</div>';
+      }).join('') : '<p style="color:#9CA3AF">本页 2.0 无新增变动组</p>';
+    } else {
+      el.innerHTML = PD.c.length ? PD.c.map(function(r){
+        return '<div style="font-weight:700;margin:8px 0 4px">'+esc(r.v)+' · '+esc(r.t)+' <span style="font-weight:400;font-size:11.5px;color:#9CA3AF">'+esc(r.dt)+'</span></div>'
+          + r.it.map(function(i){
+            return '<div class="pd-it"><b>['+esc(i[1])+'] '+esc(i[2])+'</b><br>改前：'+esc(i[3])+'<br>改后：'+esc(i[4])+'</div>';
+          }).join('');
+      }).join('') : '<p style="color:#9CA3AF">暂无关联台账</p>';
     }
-    try{
-      var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if(saved && typeof saved.x === 'number' && typeof saved.y === 'number'){
-        if(saved.vw === window.innerWidth && saved.vh === window.innerHeight) place(saved.x, saved.y);
-      }
-    }catch(e){}
-    window.addEventListener('resize', function(){
-      if(fab.style.left !== '') place(parseFloat(fab.style.left), parseFloat(fab.style.top));
-    });
-    fab.addEventListener('pointerdown', function(e){
-      if(e.pointerType === 'mouse' && e.button !== 0) return;
-      var r = fab.getBoundingClientRect();
-      dragging = true; fabMoved = false; sx = e.clientX; sy = e.clientY;
-      ox = e.clientX - r.left; oy = e.clientY - r.top;
-      try{ fab.setPointerCapture(e.pointerId); }catch(err){}
-    });
-    fab.addEventListener('pointermove', function(e){
-      if(!dragging) return;
-      if(!fabMoved && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 4) return;
-      if(!fabMoved) fab.classList.add('dragging');
-      fabMoved = true; e.preventDefault();
-      place(e.clientX - ox, e.clientY - oy);
-    });
-    function endDrag(){
-      if(!dragging) return;
-      dragging = false; fab.classList.remove('dragging');
-      if(fabMoved){
-        try{ localStorage.setItem(KEY, JSON.stringify({ x: parseFloat(fab.style.left), y: parseFloat(fab.style.top), vw: window.innerWidth, vh: window.innerHeight })); }catch(err){}
-      }
-    }
-    fab.addEventListener('pointerup', endDrag);
-    fab.addEventListener('pointercancel', endDrag);
-  })();
-  fab.addEventListener('click', function(){ if(fabMoved){ fabMoved = false; return; } dw.classList.contains('on') ? close() : open('rule'); });
-  fab.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open('rule'); } });
-  document.getElementById('pdX').addEventListener('click', close);
-  mk.addEventListener('click', close);
-  Array.prototype.forEach.call(document.querySelectorAll('.pd-tab'), function(b){
-    b.addEventListener('click', function(){ cur = b.dataset.t; paint(); });
-  });
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
-  paint();
+  }
+  window.pdOpen = function(){ document.getElementById('pdMask').classList.add('on'); document.getElementById('pdPanel').classList.add('on'); render(); };
+  window.pdClose = function(){ document.getElementById('pdMask').classList.remove('on'); document.getElementById('pdPanel').classList.remove('on'); };
+  window.pdTab = function(t){
+    cur = t;
+    document.querySelectorAll('.pd-tabs button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-t') === t); });
+    render();
+  };
 })();
 </script>
 <!-- PD_END -->
