@@ -131,14 +131,6 @@
   .section-title .bar { width: 3px; height: 16px; background: #FD9026; border-radius: 2px; }
 
   /* r94：阶段变更「实时重算」—— 表头提示条 + 阶段名称后的「重算中」小字 */
-  .eff-bar {
-    display: flex; align-items: flex-start; gap: 8px;
-    margin: -2px 0 12px; padding: 8px 12px;
-    background: #FFF9F2; border: 1px solid #FFE7CC; border-left: 3px solid #FD9026; border-radius: 6px;
-    font-size: 12px; line-height: 1.7; color: #8A5A1E;
-  }
-  .eff-bar .ef-t { flex: none; font-weight: 700; color: #B45309; }
-  .eff-bar b { color: #B45309; font-weight: 600; }
 
   .flow-card {
     background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px;
@@ -783,10 +775,6 @@
         <span class="bar"></span>
         会员旅程配置规则
         <span class="ns-cap" id="stageCap" title="自定义阶段（普通阶段 + 待召回阶段）上限 10 个；潜客 / 新注册会员 / 首消会员 3 个系统阶段不计入上限">自定义阶段 6 / 10</span>
-      </div>
-      <div class="eff-bar" id="effBar">
-        <span class="ef-t">更新说明</span>
-        <span>修改规则、删除阶段、调整顺序或全局口径后进入<b>后台异步队列重算</b>（大租户最迟次日 00:00~05:00 完成）；重算期间允许显示「重算中」，完成后若启用普通阶段人数为 0 才提示「0 人命中」。</span>
       </div>
       <div class="table-card">
         <div class="table-header">
@@ -1624,7 +1612,7 @@
         <td>
           ${s.type === 'system'
             ? `<span class="action-link act-dis" onclick="openSortByKey('${s.key}')" title="系统阶段位置固定在链首，不参与排序">排序</span><span class="action-divider">|</span><span class="action-link" onclick="location.href=stageRulesURL('${s.key}')" style="cursor:pointer" title="查看该阶段配置（名称、颜色、进入条件与判定周期）；系统固定阶段的进入条件由${s.key === 'potential' ? '【销售线索】' : '【会员标签】'}维护">详情</span><span class="action-divider">|</span><span class="action-link" onclick="location.href=memberListURL('${s.key}')" style="cursor:pointer" title="查看该阶段的会员列表（自动按该阶段筛选）">会员列表</span>`
-            : `<span class="action-link" onclick="openSortByKey('${s.key}')" style="cursor:pointer" title="${s.type === 'recall' ? '在待召回阶段组内调整顺序（2.0 起支持组内独立排序）' : '调整该阶段在普通阶段组中的位置；保存前校验逐级递进'}">排序</span><span class="action-divider">|</span><span class="action-link" onclick="location.href=stageRulesURL('${s.key}')" style="cursor:pointer" title="查看该阶段配置（名称、颜色、进入条件与判定周期）">详情</span><span class="action-divider">|</span><span class="action-link" onclick="location.href=memberListURL('${s.key}')" style="cursor:pointer" title="查看该阶段的会员列表（自动按该阶段筛选）">会员列表</span><span class="action-divider">|</span><span class="action-link ${on ? 'act-pause' : 'act-start'}" onclick="toggleStageStatus('${s.key}')" style="cursor:pointer">${on ? '暂停' : '启动'}</span>${on ? '' : `<span class="action-divider">|</span><span class="action-link act-del" onclick="deleteStage('${s.key}')" style="cursor:pointer" title="删除该阶段（暂停后即可删除；删除后阶段下会员立即按最新规则重新判定）">删除</span>`}`}
+            : `<span class="action-link" onclick="openSortByKey('${s.key}')" style="cursor:pointer" title="${s.type === 'recall' ? '在待召回阶段组内调整顺序' : '调整该阶段在普通阶段组中的位置；保存前校验逐级递进'}">排序</span><span class="action-divider">|</span><span class="action-link" onclick="location.href=stageRulesURL('${s.key}')" style="cursor:pointer" title="查看该阶段配置（名称、颜色、进入条件与判定周期）">详情</span><span class="action-divider">|</span><span class="action-link" onclick="location.href=memberListURL('${s.key}')" style="cursor:pointer" title="查看该阶段的会员列表（自动按该阶段筛选）">会员列表</span><span class="action-divider">|</span><span class="action-link ${on ? 'act-pause' : 'act-start'}" onclick="toggleStageStatus('${s.key}')" style="cursor:pointer">${on ? '暂停' : '启动'}</span>${on ? '' : `<span class="action-divider">|</span><span class="action-link act-del" onclick="deleteStage('${s.key}')" style="cursor:pointer" title="删除该阶段（暂停后即可删除；删除后阶段下会员立即按最新规则重新判定）">删除</span>`}`}
         </td>
       </tr>`;
     }).join('');

@@ -1432,7 +1432,7 @@ function openSaveConfirm(s, isNewStage){
   ].map(x => `<div class="cf-row"><span class="k">${x[0]}</span><span class="v">${x[1]}</span></div>`).join('')
     + (isNewStage
         ? `<div class="cf-note">保存后状态为「<b>未启用</b>」，${anchor ? '将按所选位置写入会员旅程阶段链' : '将' + posText.replace(/<[^>]+>/g, '')}；可在「会员旅程」主页点击「启动」，启动后进入离线重算。`
-        : `<div class="cf-note">保存后<b>保持当前状态</b>（当前：${s.state === 'on' ? '使用中' : '未启用'}）；若已启用，进入<b>后台异步队列重算</b>（大租户最迟次日 00:00~05:00 完成），<b>规则重算（config_recalc）不触发任何营销画布</b>；配置时不做实时试算，重算后如人数为 0 将提示「0 人命中」。`)
+        : `<div class="cf-note">保存后<b>保持当前状态</b>（当前：${s.state === 'on' ? '使用中' : '未启用'}）；若已启用，保存后将在后台异步重新计算会员归属，<b>不会触发营销画布</b>。`)
     + (isNewStage ? '本次为<b>首次保存</b>，阶段类型在新建时已确定，保存后不可再修改。' : '阶段类型在新建时已确定，本次仅可更新名称 / 颜色 / 条件 / 判定周期。')
     + '</div>';
   document.getElementById('cfMask').classList.add('show');

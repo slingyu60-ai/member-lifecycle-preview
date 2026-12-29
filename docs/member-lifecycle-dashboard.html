@@ -1465,7 +1465,7 @@
         `<span><i style="background:${b.c}"></i>${b.t}</span>`).join('')}</span></div>`
       + `<div>· 停留最长：<b>${STAY.slice().sort((a, b) => b.avg - a.avg)[0].name}`
       + `（平均 ${STAY.slice().sort((a, b) => b.avg - a.avg)[0].avg.toFixed(1)} 天）</b></div>`
-      + `<div>· 口径：停留时长 = 进入该阶段到流转至下一阶段的天数（2.0 已移除「超期未流转」列——阶段无目标停留上限，不定义超期）。</div>`;
+      + `<div>· 口径：停留时长 = 进入该阶段到流转至下一阶段的天数。</div>`;
   }
 
   function renderRecallAnalyze(){
