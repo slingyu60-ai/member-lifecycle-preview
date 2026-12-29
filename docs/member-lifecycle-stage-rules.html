@@ -809,9 +809,12 @@ function periodHtml(s){
   migratePeriod(s);
   const k = s.periodType || 'days';
   const opts = PERIOD_TYPES.map(t => `<option value="${t.k}"${t.k === k ? ' selected' : ''}>${t.t}</option>`).join('');
+  const FIXED_DAYS = ['30', '60', '90', '180', '365'];
+  const curDay = FIXED_DAYS.indexOf(String(s.period || '')) > -1 ? String(s.period) : '90';
+  const dayOpts = FIXED_DAYS.map(d => `<option value="${d}"${d === curDay ? ' selected' : ''}>最近 ${d} 天</option>`).join('');
   const extra = (k === 'days')
-    ? `<input id="cfgPeriod" value="${s.period || '7'}"><span>天</span>
-       <span class="period-tip">统计周期只决定取数窗口（各阶段可分别设置，但后一阶段不得短于前一阶段）；判定按事件实时触发 + 每日全量兜底，不做观察期等待；条件中带「天数」的阈值不得大于统计周期</span>`
+    ? `<select id="cfgPeriod" title="选择统计天数">${dayOpts}</select>
+       <span class="period-tip">统计周期决定规则的取数时间窗口；判定按事件实时触发，并在每日凌晨自动校准。</span>`
     : `<span class="period-hint">${PERIOD_HINT[k] || ''}</span>`;
   return `<div class="period-block">
     <div class="period-head">判定周期</div>
@@ -1116,7 +1119,7 @@ function bindPanel(){
     toast('统计周期已设为「' + pt.options[pt.selectedIndex].text + '」');
   });
   const pd = document.getElementById('cfgPeriod');
-  if(pd) pd.addEventListener('input', () => { s.period = pd.value.replace(/[^0-9]/g, ''); });
+  if(pd) pd.addEventListener('change', () => { s.period = pd.value; toast('统计周期已设为「滚动最近 ' + pd.value + ' 天」'); });
   const nmInp = document.getElementById('cfgName');
   if(nmInp) nmInp.addEventListener('input', () => { if(nmInp.value.trim()) nmInp.classList.remove('need'); });
   const col = document.getElementById('cfgColor');
@@ -1785,7 +1788,7 @@ renderPicker();
 <!-- C2_MARKS_BEGIN 2.0 改动点虚线标示（原型展示用，勿手改） -->
 <script>
 window.CHG_MARKS = [
-  { "sel": ".period-block", "label": "改动 · 统计周期", "tip": "改前：指定天数 / 自然月 / 自然年 / 永久\n改后：仅「滚动最近 N 天 / 永久」；存量 month→30 天、year→365 天自动迁移；按天字段阈值不得大于周期" },
+  { "sel": ".period-block", "label": "改动 · 统计周期", "tip": "改前：指定天数 / 自然月 / 自然年 / 永久\n改后：仅「滚动最近 N 天（固定 30 / 60 / 90 / 180 / 365 天）/ 永久」；存量 month→30、year→365" },
   { "sel": "#cfMask .cf-box", "label": "改动 · 保存确认", "tip": "改前：保存后一律置为「未启用」（编辑也会把使用中阶段停掉）\n改后：新建→未启用；编辑保持原状态，次日离线重算且不触发画布；OR / 无共同字段给出递进风险提示" },
   { "sel": ".page-head", "label": "改动 · 字段池与上限", "tip": "改前：交易含「首单消费」；活跃 / 复购含互动条件；上限含系统阶段\n改后：去掉「首单消费」；活跃 / 复购只保留交易条件；同字段不可重复；自定义阶段上限 10（系统阶段不计入）；企微成员按 COUNT DISTINCT staff_id" }
 ];
