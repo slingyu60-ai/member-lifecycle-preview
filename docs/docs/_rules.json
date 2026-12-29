@@ -947,5 +947,33 @@
     "f": "*",
     "p": "全模块",
     "t": "AI / 大模型分析与建议（主页 opsInsight、看板 7 个板块建议卡片、AI token 闸门与模型接口）已从二期（2.0）全部移除，规划至 3.0。"
+  },
+  {
+    "i": "246",
+    "k": "change",
+    "f": "*",
+    "p": "全模块",
+    "t": "【Codex #1/#2/#3】暂停 = 禁止新会员进入、原会员仅可升阶允许滞留；并发引入 config_version + event_watermark_ts 乐观锁与 MQ/outbox 补放；流转 source 扩为 3 枚举：behavior（触发画布）/ time_decay（仅触发待召回画布）/ config_recalc（绝不触发画布）。"
+  },
+  {
+    "i": "247",
+    "k": "change",
+    "f": "*",
+    "p": "全模块",
+    "t": "【Codex #4/#6/#13】快照与预计算表一律改为 stage_key 纵表模型（返回 stage_meta[]）；引擎采用确定性 First-Match，保存/排序去掉黄色风险框，仅硬拦截 100% 可证的绝对吞没（均 AND + 同比较符 + 高阶周期 ≤ 低阶周期但阈值未更严）；异步重算期间允许显示「重算中」，完成后仅启用普通阶段为 0 才挂「0 人命中」温和角标（不做实时试算）；灰度勾稽公式含 pending_recalc_cnt。"
+  },
+  {
+    "i": "248",
+    "k": "change",
+    "f": "member-lifecycle-dashboard.html",
+    "p": "全景看板（8 板块）",
+    "t": "【Codex #7/#8/#9/#11】主页 KPI 统一为期初 T-30 去重 Cohort 口径；热力图分母固定为 M0 当月进入队列；漏斗取消必然递减假设（倒挂标 !）；召回归因窗口 [touch_at, touch_at+30d) Last-Touch，成本为已核销券实际抵扣口径，未满 30 天成熟期批次整批置灰；退款跨期归退款完结日；所有离线快照统一水位 data_as_of = D-1 23:59:59.999。"
+  },
+  {
+    "i": "249",
+    "k": "change",
+    "f": "member-lifecycle-ops.html",
+    "p": "会员旅程主页（生命周期运营）",
+    "t": "【Codex #10/#12/#14】删除阶段前采用两阶段 POST /canvas/stage-refs/lock-and-check + 画布启动强校验；催首单发送前实时复查未完结订单（skip_reason=has_unsettled_order）；存量迁移前置 MCP 4 项核验、冲突标 needs_review=1；全站生效 SLA 统一为「后台异步队列重算（大租户最迟次日 00:00~05:00 完成）」。"
   }
 ]
